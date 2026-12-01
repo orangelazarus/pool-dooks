@@ -10,7 +10,8 @@ export async function generateMetadata({
   params: Promise<{ code: string }>;
 }): Promise<Metadata> {
   const { code } = await params;
-  return sessionLinkMetadata(code);
+  // Previews yes, search results no: a session is a private invite.
+  return { ...(await sessionLinkMetadata(code)), robots: { index: false, follow: false } };
 }
 
 // Wraps the lobby, play and reveal pages of one session, so its chat stays
