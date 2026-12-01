@@ -28,7 +28,7 @@ export class GameActionError extends Error {
 
 type Method = "GET" | "POST" | "PUT" | "DELETE";
 
-async function call<T>(url: string, input: unknown, method: Method): Promise<T> {
+async function call<T>(url: string, input: unknown, method: Method, guestOn401 = false): Promise<T> {
   let target = url;
   const init: RequestInit = { method };
   if (method === "GET") {
@@ -45,6 +45,17 @@ async function call<T>(url: string, input: unknown, method: Method): Promise<T> 
   }
 
   const res = await fetch(target, init);
+  if (guestOn401 && res.status === 401 && method !== "GET" && typeof window !== "undefined") {
+    // A logged-out visitor on a game's page (public) clicked something that
+    // needs a player, like starting a game: pick a guest name, then come back
+    // here. Never settles, so the game shows no error while the page changes.
+    const here = window.location.pathname + window.location.search;
+    // A full load, not router.push: this helper has no router, and the page
+    // should reload with the guest's session once they're back.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.assign(`/guest?next=${encodeURIComponent(here)}`);
+    return new Promise<T>(() => {});
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new GameActionError(res.status, typeof data.error === "string" ? data.error : "Something went wrong", data);
@@ -63,14 +74,17 @@ export function gameAction<T = unknown>(
   return call<T>(`/api/games/${gameType}/sessions/${shareCode}/${action}`, input, method);
 }
 
-/** Calls one of the game's `contentActions`. Rejects with GameActionError. */
+/**
+ * Calls one of the game's `contentActions`. Rejects with GameActionError. A
+ * logged-out visitor is sent to pick a guest name instead of getting a 401.
+ */
 export function contentAction<T = unknown>(
   gameType: string,
   action: string,
   input?: unknown,
   method: Method = "POST"
 ): Promise<T> {
-  return call<T>(`/api/games/${gameType}/content/${action}`, input, method);
+  return call<T>(`/api/games/${gameType}/content/${action}`, input, method, true);
 }
 
 export interface AiStatus {
