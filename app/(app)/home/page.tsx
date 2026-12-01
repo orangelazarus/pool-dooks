@@ -1,12 +1,25 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { listPlugins } from "@/lib/games/registry";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { SITE_IMAGE } from "@/lib/site";
 import { listOpenSessions, type OpenSession } from "@/lib/sessions/public";
 import { Eye, Gamepad2, Users } from "lucide-react";
 
 export const dynamic = "force-dynamic";
+
+const games = listPlugins().map((p) => p.displayName);
+const description = `Free party games to play with friends on any device: ${games.join(", ")}. No account needed.`;
+
+export const metadata: Metadata = {
+  title: "Pool Dooks · Party games to play with friends",
+  description,
+  alternates: { canonical: "/home" },
+  openGraph: { title: "Pool Dooks", description, url: "/home", siteName: "Pool Dooks", type: "website", images: [SITE_IMAGE] },
+  twitter: { card: "summary", title: "Pool Dooks", description, images: [SITE_IMAGE] },
+};
 
 function OpenSessionList({
   title,
