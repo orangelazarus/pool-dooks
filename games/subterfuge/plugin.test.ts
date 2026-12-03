@@ -48,4 +48,29 @@ describe("Subterfuge", () => {
     await t.start();
     await expect(t.as("p2").act("skip", { round: 0, phase: "lying" })).rejects.toThrow("Only the host can do that");
   });
+
+  it("runs from a big screen whose host has no seat, and the screen shows no secrets", async () => {
+    const t = createTestSession(plugin, { players: 2, content: { rounds: 5, decoys: false }, screenHost: "tv" });
+    await t.start();
+    await expect(t.as("tv").act("lie", { text: lie("tv") })).rejects.toMatchObject({ status: 403 });
+
+    await t.as("p1").act("lie", { text: lie("p1") });
+    // Opened by p1, the screen still doesn't know p1's lie.
+    const lying = await t.screen("p1").view<SubterfugeView>();
+    expect(lying.myLie).toBeNull();
+    expect(lying.actedIds).toEqual(["p1"]);
+
+    await t.as("p2").act("lie", { text: lie("p2") });
+    const guessing = await t.screen().view<SubterfugeView>();
+    expect(guessing.phase).toBe("guessing");
+    expect(JSON.stringify(guessing.choices)).not.toMatch(/authorIds|isTruth|"mine":true/);
+    expect(guessing.results).toBeNull();
+
+    // The seatless host may stop waiting once someone has guessed.
+    const truth = t.state()!.choices.find((c) => c.isTruth)!.id;
+    await t.as("p1").act("pick", { choiceId: truth });
+    await t.as("tv").act("skip", { round: 0, phase: "guessing" });
+    expect(t.state()!.phase).toBe("results");
+    expect((await t.screen().playProps()).initialView).toMatchObject({ phase: "results", myLie: null });
+  });
 });
