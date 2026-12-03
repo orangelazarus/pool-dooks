@@ -106,7 +106,8 @@ export default async function ScreenPage({ params }: { params: Promise<{ code: s
   const { RevealComponent } = plugin;
   return (
     <ScreenFrame>
-      <div className="flex-1 w-full max-w-4xl mx-auto px-8 py-10 text-lg">
+      {/* The reveal is laid out for a phone; zoomed, it reads from across a room. */}
+      <div className="flex-1 w-full max-w-3xl mx-auto px-8 py-10 lg:[zoom:1.4]">
         <RevealComponent {...result} />
         <div className="flex justify-center gap-3 mt-10">
           <Link href={isHost ? plugin.browsePath : "/home"} className={cn(buttonVariants({ size: "lg" }))}>
