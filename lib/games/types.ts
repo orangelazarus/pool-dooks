@@ -62,6 +62,9 @@ export interface GamePlugin {
    */
   buildPlayProps(session: Session): Promise<Record<string, unknown>>;
 
+  /** Props for ScreenComponent: buildPlayProps as seen by nobody in particular. */
+  buildScreenProps(session: Session): Promise<Record<string, unknown>>;
+
   /**
    * Optional subtitle shown in the lobby.
    */
@@ -92,6 +95,9 @@ export interface GamePlugin {
   PlayComponent: React.ComponentType<any>;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   RevealComponent: React.ComponentType<any>;
+  /** The game on a shared big screen; undefined if the game has no big-screen mode. */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  ScreenComponent?: React.ComponentType<any>;
 
   /**
    * Page shown at /games/[gameType] — browse/discover content for this game.

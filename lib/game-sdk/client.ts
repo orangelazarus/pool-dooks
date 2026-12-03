@@ -2,11 +2,12 @@
 // The browser-side surface of the game SDK: calling a game's declared actions
 // and listening to its session. Games never build API URLs or open realtime
 // channels themselves.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useSession } from "@/hooks/useSession";
 import type { SessionEvent } from "@/lib/realtime/events";
+import { SCREEN_VIEW_HEADER } from "./screen-mode";
 
 export { useGameState } from "@/hooks/useGameState";
 export type { Player, GameState } from "@/hooks/useGameState";
@@ -28,9 +29,26 @@ export class GameActionError extends Error {
 
 type Method = "GET" | "POST" | "PUT" | "DELETE";
 
-async function call<T>(url: string, input: unknown, method: Method, guestOn401 = false): Promise<T> {
+// Set by core around a game's ScreenComponent: the page is a shared big screen.
+const ScreenModeContext = createContext(false);
+
+/** Core wraps a ScreenComponent in this. Games don't need it. */
+export const ScreenModeProvider = ScreenModeContext.Provider;
+
+/** True inside a game's ScreenComponent: views are fetched as an observer, and the game's end refreshes the screen. */
+export function useScreenMode(): boolean {
+  return useContext(ScreenModeContext);
+}
+
+async function call<T>(
+  url: string,
+  input: unknown,
+  method: Method,
+  guestOn401 = false,
+  headers: Record<string, string> = {}
+): Promise<T> {
   let target = url;
-  const init: RequestInit = { method };
+  const init: RequestInit = { method, headers: { ...headers } };
   if (method === "GET") {
     if (input && typeof input === "object") {
       const query = new URLSearchParams();
@@ -40,7 +58,7 @@ async function call<T>(url: string, input: unknown, method: Method, guestOn401 =
       if ([...query].length > 0) target += `?${query}`;
     }
   } else if (input !== undefined) {
-    init.headers = { "Content-Type": "application/json" };
+    init.headers = { ...headers, "Content-Type": "application/json" };
     init.body = JSON.stringify(input);
   }
 
@@ -116,6 +134,7 @@ interface GameSessionHandlers {
 /** Subscribes this component to its session's live updates. */
 export function useGameSession(shareCode: string, handlers: GameSessionHandlers = {}) {
   const router = useRouter();
+  const onScreen = useScreenMode();
   // Keep the latest handlers without resubscribing every render.
   const handlersRef = useRef(handlers);
   useEffect(() => {
@@ -136,7 +155,9 @@ export function useGameSession(shareCode: string, handlers: GameSessionHandlers 
       (event.type === "session:completed" || event.type === "session:revealed") &&
       current.redirectOnComplete !== false
     ) {
-      router.push(`/sessions/${shareCode}/reveal`);
+      // The big screen's page shows whichever stage the session is at.
+      if (onScreen) router.refresh();
+      else router.push(`/sessions/${shareCode}/reveal`);
     }
   });
 }
@@ -157,6 +178,7 @@ interface GameViewOptions {
 export function useGameView<V>(gameType: string, shareCode: string, initialView: V, options: GameViewOptions = {}) {
   const { stateAction = "state", refreshOn = ["changed"] } = options;
   const router = useRouter();
+  const onScreen = useScreenMode();
   const [view, setView] = useState(initialView);
   const [busy, setBusy] = useState(false);
   // Replies can arrive out of order; only the latest request may set the view.
@@ -169,11 +191,22 @@ export function useGameView<V>(gameType: string, shareCode: string, initialView:
   const request = useCallback(
     async (action: string, input?: unknown, method: Method = "POST") => {
       const mine = ++latest.current;
-      const next = await gameAction<V & { finished?: boolean }>(gameType, shareCode, action, input, method);
+      // A big screen reads its view as an observer; actions (the host's) go as themselves.
+      const headers: Record<string, string> = onScreen && method === "GET" ? { [SCREEN_VIEW_HEADER]: "screen" } : {};
+      const next = await call<V & { finished?: boolean }>(
+        `/api/games/${gameType}/sessions/${shareCode}/${action}`,
+        input,
+        method,
+        false,
+        headers
+      );
+      // An action's reply is the view of whoever acted. On a big screen that may be
+      // a seated player's, secrets included, so the screen fetches its own instead.
+      if (onScreen && method !== "GET") return next;
       if (mine === latest.current) setView(next);
       return next;
     },
-    [gameType, shareCode]
+    [gameType, shareCode, onScreen]
   );
 
   const refresh = useCallback(() => {
@@ -203,7 +236,11 @@ export function useGameView<V>(gameType: string, shareCode: string, initialView:
       setBusy(true);
       try {
         const next = await request(action, input);
-        if (next && typeof next === "object" && next.finished) router.push(`/sessions/${shareCode}/reveal`);
+        if (onScreen) refresh();
+        if (next && typeof next === "object" && next.finished) {
+          if (onScreen) router.refresh();
+          else router.push(`/sessions/${shareCode}/reveal`);
+        }
         return true;
       } catch (e) {
         toast.error(e instanceof GameActionError ? e.message : "Something went wrong");
@@ -214,7 +251,7 @@ export function useGameView<V>(gameType: string, shareCode: string, initialView:
         setBusy(false);
       }
     },
-    [request, refresh, router, shareCode]
+    [request, refresh, router, shareCode, onScreen]
   );
 
   return { view, setView, act, busy, refresh };

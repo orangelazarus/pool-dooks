@@ -40,6 +40,11 @@ export interface TestSessionOptions<C> {
   title?: string;
   /** Which player hosts. Default the first. */
   hostIndex?: number;
+  /**
+   * An id for a host who runs the big screen and has no seat (games with a
+   * ScreenComponent). Overrides hostIndex; `as(id)` then acts as that host.
+   */
+  screenHost?: string;
   isPublic?: boolean;
   /** The host's timer choice, for a game with `timer`. Default null (off). */
   timerSeconds?: number | null;
@@ -76,7 +81,7 @@ export function createTestSession<C, S>(game: Game<C, S>, options: TestSessionOp
     : options.players;
   const players: SessionPlayer[] = names.map((name, i) => ({ id: name, username: name, avatarUrl: null, joinOrder: i }));
   // Both change when players leave.
-  let hostId = players[options.hostIndex ?? 0].id;
+  let hostId = options.screenHost ?? players[options.hostIndex ?? 0].id;
   const kicked = new Set<string>();
   const leftPlayers: SessionPlayer[] = [];
   const isPublic = options.isPublic ?? false;
@@ -124,7 +129,13 @@ export function createTestSession<C, S>(game: Game<C, S>, options: TestSessionOp
     return { id, username: player?.username ?? id, isGuest: false };
   };
   const roleFor = (id: string | null): ViewerRole | null =>
-    id !== null && players.some((p) => p.id === id) ? "player" : isPublic ? "observer" : null;
+    id !== null && players.some((p) => p.id === id)
+      ? "player"
+      : id !== null && id === hostId
+        ? "host"
+        : isPublic
+          ? "observer"
+          : null;
 
   const stateApi: StateApi<S> = {
     async get() {
@@ -362,7 +373,9 @@ export function createTestSession<C, S>(game: Game<C, S>, options: TestSessionOp
         store.status = "in_progress";
         const started = (await def.start(contextFor(hostId), { randomize })) ?? {};
         store.tokenOrder = started.tokenOrder ?? players.map((p) => `turn_${p.id}`);
-        store.currentPlayerId = started.firstPlayerId ?? store.currentPlayerId ?? hostId;
+        // A host running the big screen has no seat, so their turn can't come first.
+        const seatedHost = players.some((p) => p.id === hostId) ? hostId : players[0].id;
+        store.currentPlayerId = started.firstPlayerId ?? store.currentPlayerId ?? seatedHost;
       });
     },
 
@@ -390,6 +403,40 @@ export function createTestSession<C, S>(game: Game<C, S>, options: TestSessionOp
         async playProps() {
           await fireDueDeadline(viewerId);
           return def.buildPlayProps(contextFor(viewerId));
+        },
+      };
+    },
+
+    /**
+     * The big screen, opened by `openedBy` (default the host): what its
+     * ScreenComponent is sent. Views come back as an observer's, whoever opened it.
+     */
+    screen(openedBy: string = hostId) {
+      const asScreen = (ctx: SessionContext<C, S>): SessionContext<C, S> => ({ ...ctx, viewer: null, role: "observer" });
+      return {
+        /** Calls a GET "viewer" action the way the screen does. */
+        async view<T = unknown>(name = "state", input?: unknown): Promise<T> {
+          const action = Object.hasOwn(def.sessionActions ?? {}, name) ? def.sessionActions![name] : undefined;
+          if (!action || action.method !== "GET" || action.access !== "viewer") {
+            throw new Error(`screen().view: "${name}" is not a GET viewer action`);
+          }
+          await fireDueDeadline(openedBy);
+          const ctx = contextFor(openedBy);
+          const refused = checkSessionAccess(action, ctx, ctx.session);
+          if (refused) throw refusal(refused);
+          const parsed = parseInput(action, input ?? {});
+          if (!parsed.ok) throw refusal(parsed.refusal);
+          readOnly = true;
+          try {
+            return await transaction(async () => ((await action.handler(asScreen(ctx), parsed.value)) ?? { ok: true }) as T);
+          } finally {
+            readOnly = false;
+          }
+        },
+        /** What buildPlayProps sends the screen. */
+        async playProps() {
+          await fireDueDeadline(openedBy);
+          return def.buildPlayProps(asScreen(contextFor(openedBy)));
         },
       };
     },

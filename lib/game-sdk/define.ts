@@ -13,7 +13,8 @@ import { claimDueDeadline, getDeadline, getVisibleContent, lockSession } from ".
 import { GameError } from "./errors";
 import { checkContentAuth, checkSessionAccess, parseInput, type Refusal } from "./checks";
 import { runInTransaction } from "./tx";
-import type { ContentAction, GameDefinition, SessionAction } from "./types";
+import type { ContentAction, GameDefinition, SessionAction, SessionContext } from "./types";
+import { SCREEN_VIEW_HEADER } from "./screen-mode";
 
 const GAME_TYPE = /^[a-z][a-z0-9_]*$/;
 const SHARE_CODE = /^[A-Z0-9]{6}$/;
@@ -112,7 +113,11 @@ async function runAction<C, S>(def: GameDefinition<C, S>, req: NextRequest, path
       if (!input.ok) return input.response;
 
       if (req.method === "GET") {
-        const result = await runInTransaction(() => action.handler(ctx, input.value), { readOnly: true });
+        // A big screen fetches its view as nobody in particular, so a player who
+        // opens the screen on a shared display never puts their own secrets on it.
+        const asScreen = req.headers.get(SCREEN_VIEW_HEADER) === "screen" && action.access === "viewer";
+        const viewCtx = asScreen ? asScreenContext(ctx) : ctx;
+        const result = await runInTransaction(() => action.handler(viewCtx, input.value), { readOnly: true });
         return NextResponse.json(result ?? { ok: true });
       }
       // All of the handler's writes commit together; realtime and push go out after.
@@ -136,6 +141,11 @@ async function runAction<C, S>(def: GameDefinition<C, S>, req: NextRequest, path
     console.error(`[game:${def.gameType}]`, err);
     return fail(500, "Something went wrong");
   }
+}
+
+/** The context a big screen is served with: allowed in as its viewer, then shown only what an observer sees. */
+function asScreenContext<C, S>(ctx: SessionContext<C, S>): SessionContext<C, S> {
+  return { ...ctx, viewer: null, role: "observer" };
 }
 
 /** The route a browser calls when its countdown runs out. Game action names may not start with "_". */
@@ -230,6 +240,7 @@ export function defineGame<C = unknown, S = unknown>(def: GameDefinition<C, S>):
     },
 
     buildPlayProps: async (session) => def.buildPlayProps(await ctxFor(await settled(session))),
+    buildScreenProps: async (session) => def.buildPlayProps(asScreenContext(await ctxFor(await settled(session)))),
     buildResult: async (session) => def.buildResult(await ctxFor(await settled(session))),
     async playerLeft(session, playerId, reason) {
       if (!def.onPlayerLeft) throw new Error(`${def.gameType} can't be left mid-game`);
@@ -250,6 +261,7 @@ export function defineGame<C = unknown, S = unknown>(def: GameDefinition<C, S>):
 
     PlayComponent: def.PlayComponent,
     RevealComponent: def.RevealComponent,
+    ScreenComponent: def.ScreenComponent,
     BrowsePage: def.BrowsePage,
     CreatePage: def.CreatePage,
     LibraryPage: def.LibraryPage,
