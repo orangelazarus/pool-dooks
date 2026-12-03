@@ -24,9 +24,12 @@ export function checkSessionAccess(
 ): Refusal | null {
   if (action.access === "player" || action.access === "host") {
     if (!who.viewer) return { status: 401, error: "Unauthorized" };
-    if (who.role !== "player") return { status: 403, error: "Not a player in this game" };
-    if (action.access === "host" && who.viewer.id !== session.hostId) {
-      return { status: 403, error: "Only the host can do that" };
+    if (action.access === "host") {
+      if (who.viewer.id !== session.hostId) return { status: 403, error: "Only the host can do that" };
+    } else if (who.role === "host") {
+      return { status: 403, error: "You're running the big screen. Join from your phone to play" };
+    } else if (who.role !== "player") {
+      return { status: 403, error: "Not a player in this game" };
     }
   } else if (!who.role) {
     return { status: 403, error: "This game is private" };

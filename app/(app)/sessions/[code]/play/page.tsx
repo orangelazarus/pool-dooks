@@ -26,6 +26,8 @@ export default async function PlayPage({
   // Players play. Anyone else may watch a public game, and is turned away from
   // a private one.
   const role = await getViewerRole(session, user?.id);
+  // A host without a seat is running the big screen; their controls are there.
+  if (role === "host") redirect(`/screen/${code}`);
   if (role === "denied") {
     return (
       <SessionNotice
@@ -77,7 +79,7 @@ export default async function PlayPage({
     />
   );
   if (role === "player") {
-    if (!plugin.supportsLeaving) return board;
+    if (!plugin.supportsLeaving && !plugin.ScreenComponent) return board;
     return (
       <>
         <PlayMenu
@@ -85,6 +87,8 @@ export default async function PlayPage({
           currentUserId={user!.id}
           hostId={session.hostId}
           players={players.map((p) => ({ playerId: p.playerId!, username: p.username ?? "Unknown" }))}
+          canLeave={plugin.supportsLeaving}
+          hasScreen={!!plugin.ScreenComponent}
         />
         {board}
       </>

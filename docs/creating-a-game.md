@@ -186,7 +186,7 @@ Your game's API is declared, not routed by hand. Before a handler runs, core has
 | | Levels | URL |
 |---|---|---|
 | `contentActions` | `auth: "public"` anyone · `"user"` signed in, guests included · `"account"` a signed-up account | `/api/games/<gameType>/content/<name>` |
-| `sessionActions` | `access: "player"` this session's players · `"host"` only the session's host · `"viewer"` players, plus spectators of a public game | `/api/games/<gameType>/sessions/<code>/<name>` |
+| `sessionActions` | `access: "player"` this session's players · `"host"` only the session's host, seated or not (see [Big screen](#big-screen)) · `"viewer"` players and the host, plus spectators of a public game | `/api/games/<gameType>/sessions/<code>/<name>` |
 
 Use `auth: "account"` for anything costly or abusable — a guest account costs nothing to create.
 
@@ -547,6 +547,33 @@ defineGame({
 
 **In tests,** `createTestContent(plugin, { ai: { suggestTitle: [{ title: "Soup Day" }] } })` runs content actions with scripted replies, under the same declared limits and output check. `t.act(name, input)` calls an action, and `t.aiCalls` lists what was sent. Tests never reach a model.
 
+## Big screen
+
+Party games are often played in one room around a TV, with everyone answering on their phone. Define a `ScreenComponent` and your game gets a big-screen mode at `/screen/<code>`:
+
+- **The lobby** shows the join code, the join URL and a QR code, and the live list of players. Core draws it, not your game.
+- **During play** it shows your `ScreenComponent`. **Afterwards** it shows your `RevealComponent`, larger.
+- **The host may run the game from the screen without taking a seat.** The setup page offers "Run it on a big screen". A host who does that has `ctx.role === "host"`: they may call `"host"` and `"viewer"` actions but not `"player"` ones, and they aren't in `ctx.session.players`. To play as well, they join from their phone, which is a separate guest, or take a seat from the lobby there. Don't define a `ScreenComponent` if your game needs the host to have a seat.
+- **Any player may open the screen too**, for example a remote player on their laptop next to their phone.
+
+The screen is nobody's seat, whoever opened it. It gets the same props as `PlayComponent`, plus `isHost`, with `currentUserId` always `""`. `buildPlayProps`, and every view `useGameView` fetches on the screen, runs with `ctx.viewer === null` and `ctx.role === "observer"`. So the screen only ever shows what a spectator may see, even when a player with a secret opened it. Replies to actions the screen sends (the host's) are thrown away, and the screen fetches its own view instead.
+
+```tsx
+export function HotTakeScreen({ shareCode, isHost, statement, initialView }: HotTakeScreenProps) {
+  // Inside the screen, useGameView fetches views as an observer and refreshes the page when the game ends.
+  const { view, act, busy } = useGameView<HotTakeView>("hot_take", shareCode, initialView);
+  return (
+    <div className="flex-1 flex flex-col items-center justify-center gap-8 p-10">
+      <h1 className="text-6xl font-bold text-center">{statement}</h1>
+      <p className="text-3xl">{view.votedIds.length} voted</p>
+      {isHost && <Button size="lg" disabled={busy} onClick={() => act("close")}>Close voting</Button>}
+    </div>
+  );
+}
+```
+
+Design it for a room: large type, nothing to tap except the host's controls, and every phase readable from across the room. `useScreenMode()` from `@/lib/game-sdk/client` tells a shared component it is on the screen. In tests, `t.screen(openedBy).view(action)` and `.playProps()` show what the screen gets. Pass `screenHost: "tv"` to `createTestSession` for a host without a seat.
+
 ---
 
 ## Testing
@@ -579,6 +606,7 @@ The harness gives you:
 | `t.start()` | The host starts the game |
 | `t.as(id).act(name, input)` | Calls a session action as that player (`null` for a logged-out spectator). Rejects with the same `GameError`, status included, that the route would answer with |
 | `t.as(id).playProps()`, `t.result()` | What `buildPlayProps` and `buildResult` return |
+| `t.screen(openedBy).view(name)`, `.playProps()` | What the big screen gets: a GET viewer action and `buildPlayProps`, as an observer. `createTestSession(…, { screenHost: "tv" })` gives a host without a seat |
 | `t.state()`, `t.status()`, `t.currentPlayerId()` | What's stored now |
 | `t.broadcasts`, `t.notifications` | Everything committed actions sent |
 | `t.setState(data)`, `t.withContext(id, fn)` | Simulate another request's write; run code against a real context |

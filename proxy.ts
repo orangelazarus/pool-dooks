@@ -41,7 +41,9 @@ export async function proxy(request: NextRequest) {
     pathname === "/home" ||
     // A game's own page (not its create or library pages), so search engines can list each game.
     /^\/games\/[^/]+$/.test(pathname) ||
-    (pathname.startsWith("/sessions/") && !pathname.startsWith("/sessions/new"));
+    (pathname.startsWith("/sessions/") && !pathname.startsWith("/sessions/new")) ||
+    // A public game's big screen, which a TV can show without anyone signing in.
+    pathname.startsWith("/screen/");
 
   if (!user && !isAuthRoute && !isApiRoute && !isPublicRoute) {
     const url = request.nextUrl.clone();
