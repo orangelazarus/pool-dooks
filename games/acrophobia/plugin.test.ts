@@ -98,4 +98,30 @@ describe("Acrophobia", () => {
     await t.leave("p3");
     expect(t.status()).toBe("completed");
   });
+
+  it("runs from a big screen whose host has no seat, and the screen shows no secrets", async () => {
+    const t = createTestSession(plugin, { players: ["ann", "bob", "cat"], content: content({ categories: "off" }), screenHost: "tv" });
+    await t.start();
+    const acronym = t.state()!.acronym;
+    await expect(t.as("tv").act("answer", { text: fits(acronym) })).rejects.toMatchObject({ status: 403 });
+
+    await t.as("ann").act("answer", { text: fits(acronym) });
+    // Opened by ann, the screen still doesn't know her answer.
+    const writing = await t.screen("ann").view<AcroView>();
+    expect(writing.myAnswer).toBeNull();
+    expect(writing.actedIds).toEqual(["ann"]);
+    expect(writing.expectedIds).toEqual(["ann", "bob", "cat"]);
+
+    // The seatless host may stop waiting once two have answered.
+    await t.as("bob").act("answer", { text: fits(acronym) });
+    await t.as("tv").act("skip", { round: 0, phase: "writing" });
+    const voting = await t.screen().view<AcroView>();
+    expect(voting.phase).toBe("voting");
+    expect(JSON.stringify(voting.entries)).not.toMatch(/authorId|"mine":true/);
+    expect(voting.results).toBeNull();
+
+    await t.as("cat").act("vote", { entryId: entryOf(t, "ann") });
+    await t.as("tv").act("skip", { round: 0, phase: "voting" });
+    expect((await t.screen().playProps()).initialView).toMatchObject({ phase: "results", myAnswer: null, myVote: null });
+  });
 });
