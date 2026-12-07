@@ -5,6 +5,7 @@ import { and, eq } from "drizzle-orm";
 import { Lobby } from "@/components/session/Lobby";
 import { GuestJoin } from "@/components/session/GuestJoin";
 import { SessionNotice } from "@/components/session/SessionNotice";
+import { ScreenHostNotice } from "@/components/session/ScreenHostNotice";
 import { EXPIRED_MESSAGE, expireIfStale, lobbyExpiresAt } from "@/lib/sessions/expiry";
 import { getPlugin } from "@/lib/games/registry";
 
@@ -54,6 +55,9 @@ export default async function SessionPage({
   }
 
   const isPlayer = !!user && players.some((p) => p.playerId === user.id);
+  // The host runs this game on a big screen and has no seat: never seat them
+  // automatically, since this may be the screen itself.
+  if (user && !isPlayer && user.id === session.hostId) return <ScreenHostNotice shareCode={code} />;
   const isFull = players.length >= plugin.maxPlayers;
 
   // A full lobby takes no more players. If the game is public the extra
@@ -102,6 +106,7 @@ export default async function SessionPage({
       isPublic={session.isPublic}
       expiresAt={lobbyExpiresAt(session)?.toISOString() ?? null}
       isSpectator={isSpectator}
+      hasScreen={!!plugin.ScreenComponent}
     />
   );
 }

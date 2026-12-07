@@ -17,8 +17,11 @@ export interface SessionPlayer {
   joinOrder: number;
 }
 
-// player — on the roster · observer — watching a public game · none — neither
-export type ViewerRole = "player" | "observer";
+// player   — on the roster
+// host     — the session's host without a seat: they run a big screen and don't play
+// observer — watching a public game
+// (null)   — none of these
+export type ViewerRole = "player" | "host" | "observer";
 
 export interface ContentRecord<C> {
   id: string;
@@ -251,8 +254,8 @@ export interface ContentAction<C, I = unknown> extends ActionBase<I> {
 export interface SessionAction<C, S, I = unknown> extends ActionBase<I> {
   /**
    * player — only this session's players
-   * host   — only the session's host
-   * viewer — players, plus observers when the session is public
+   * host   — only the session's host, seated or running the big screen
+   * viewer — players, the host, plus observers when the session is public
    */
   access: "player" | "host" | "viewer";
   /** Session status the action needs. Default: "in_progress" for player and host actions, "any" for viewer actions. */
@@ -348,6 +351,16 @@ export interface GameDefinition<C = unknown, S = unknown> {
   PlayComponent: React.ComponentType<any>;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   RevealComponent: React.ComponentType<any>;
+  /**
+   * The game on a shared big screen (a TV, a projector, a shared laptop) while
+   * everyone plays on their phone. Gets the same props as PlayComponent, but
+   * buildPlayProps runs with ctx.viewer null, and so does every view fetched
+   * from the screen, so it is shown only what an observer may see. Defining it
+   * also lets the host run the game from the screen without taking a seat, so
+   * only define it for games that don't need the host to be a player.
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  ScreenComponent?: React.ComponentType<any>;
   /** Page at /games/<gameType>. */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   BrowsePage: React.ComponentType<any>;
