@@ -173,6 +173,25 @@ describe("Discus of Wealth", () => {
     expect(t.state()!.turnId).toBe("p2");
   });
 
+  it("runs from a big screen whose host has no seat, and the screen never shows the puzzle", async () => {
+    const t = createTestSession(plugin, { players: 2, content: { rounds: 3, bonus: true }, screenHost: "tv" });
+    await t.start();
+    t.setState({ ...t.state()!, puzzleIds: Array(3).fill(idOf(PUZZLE)), bonusPuzzleId: idOf(BONUS) });
+    expect(t.state()!.order).toEqual(["p1", "p2"]);
+    await expect(t.as("tv").act("spin")).rejects.toMatchObject({ status: 403 });
+
+    landOn(CASH_600);
+    await t.as("p1").act("spin");
+    await t.as("p1").act("consonant", { letter: "T" });
+    const screen = await t.screen("p1").view<DiscusView>();
+    expect(JSON.stringify(screen)).not.toMatch(/BETTER|NEVER|LATE/);
+    expect(JSON.stringify(await t.screen().playProps())).not.toMatch(/BETTER|NEVER|LATE/);
+
+    // The seatless host may skip a stalled player.
+    await t.as("tv").act("skip", { step: t.state()!.step });
+    expect(t.state()!.turnId).toBe("p2");
+  });
+
   it("carries on without a player who leaves on their turn", async () => {
     const t = await game();
     await t.leave("p1");
