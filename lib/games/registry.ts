@@ -2,6 +2,7 @@
 // Add games by creating games/<name>/plugin.ts and re-running `npm run games:sync`
 import type { GamePlugin } from "./types";
 import { plugin as plugin_acrophobia } from "../../games/acrophobia/plugin";
+import { plugin as plugin_bumper_joust } from "../../games/bumper-joust/plugin";
 import { plugin as plugin_chess } from "../../games/chess/plugin";
 import { plugin as plugin_discus_of_wealth } from "../../games/discus-of-wealth/plugin";
 import { plugin as plugin_eat_poop_you_cat } from "../../games/eat-poop-you-cat/plugin";
@@ -12,6 +13,7 @@ import { plugin as plugin_subterfuge } from "../../games/subterfuge/plugin";
 
 const registry = new Map<string, GamePlugin>([
   [plugin_acrophobia.gameType, plugin_acrophobia],
+  [plugin_bumper_joust.gameType, plugin_bumper_joust],
   [plugin_chess.gameType, plugin_chess],
   [plugin_discus_of_wealth.gameType, plugin_discus_of_wealth],
   [plugin_eat_poop_you_cat.gameType, plugin_eat_poop_you_cat],
