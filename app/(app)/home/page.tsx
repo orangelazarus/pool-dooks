@@ -69,7 +69,7 @@ export default async function HomePage() {
   const { joinable, watchable } = await listOpenSessions();
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-8">
+    <div className="max-w-6xl mx-auto px-4 py-8">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Games</h1>
@@ -80,7 +80,7 @@ export default async function HomePage() {
         </Link>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {plugins.map((plugin) => {
           const Icon = plugin.icon ?? Gamepad2;
           return (
