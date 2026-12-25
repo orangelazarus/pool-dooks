@@ -23,7 +23,7 @@ export function JoustReveal({ settings, standings }: JoustRevealProps) {
           }))}
         />
       ) : (
-        <p className="text-center text-sm text-muted-foreground">Everyone else left before it was decided.</p>
+        <p className="text-center text-sm text-muted-foreground">It ended before anyone won.</p>
       )}
     </div>
   );
