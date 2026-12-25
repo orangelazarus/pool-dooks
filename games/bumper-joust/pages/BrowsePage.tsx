@@ -87,6 +87,10 @@ export default function BrowsePage() {
             <li>The faster you close in, the harder your lance hits, and theirs hits you</li>
             <li>Ram a car enough and it stops for good, but its driver can still aim</li>
             <li>Jump over a lance for one jump point; green arrows give you more, up to three</li>
+            <li>
+              Right click to block just before a lance lands, aiming at the attacker. Time it perfectly and they take the
+              damage instead. Rams go straight through a block
+            </li>
             <li>Aim up for the face, or drop off a deck and stab from above: the longer the fall, the harder the hit</li>
             <li>Start it with nobody else in the lobby to play against three computer drivers</li>
             <li>Everyone plays at once, in real time. Best with a mouse and keyboard, or a gamepad</li>

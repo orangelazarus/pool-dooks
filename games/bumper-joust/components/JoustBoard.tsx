@@ -122,8 +122,9 @@ export function JoustBoard({ shareCode, currentUserId, hostId, players, settings
       </div>
       <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
         <p>
-          Click the game, then WASD to drive, the mouse to aim (up and down too) and Space to jump. On a phone: left
-          thumb drives, right thumb aims, and a tap on the right side jumps.
+          Click the game, then WASD to drive, the mouse to aim (up and down too), Space to jump and right click to
+          block. On a phone: left thumb drives, right thumb aims, a tap on the right side jumps, and there is a block
+          button.
           {currentUserId === hostId && " You're hosting: keep this tab open and in front."}
         </p>
         <Button size="sm" variant="outline" className="gap-1.5" onClick={() => box.current?.requestFullscreen?.()}>
