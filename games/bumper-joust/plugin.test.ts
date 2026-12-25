@@ -79,4 +79,18 @@ describe("Bumper Joust", () => {
     expect(await ask("bob")).toMatchObject({ status: "in_progress", inbox: [{ from: "ann" }] });
     expect(JSON.stringify(await ask(null))).not.toContain("203.0.113.7");
   });
+
+  it("can be played alone, against the computer", async () => {
+    const t = await match(["ann"]);
+    await expect(t.as("ann").act("result", { scores: { ann: 1, cpu9: 3 } })).rejects.toThrow("Unknown player");
+    await t.as("ann").act("result", { scores: { ann: 2, cpu1: 3, cpu2: 0, cpu3: 1 } });
+    expect((await t.result()).standings).toMatchObject([{ player: "Lady Crash", wins: 3 }, { playerId: "ann", wins: 2 }, { wins: 1 }, { wins: 0 }]);
+  });
+
+  it("has no computer drivers in the score of a game between people", async () => {
+    const t = await match(["ann", "bob"]);
+    await expect(t.as("ann").act("result", { scores: { ann: 1, cpu1: 3 } })).rejects.toThrow("Unknown player");
+    await t.as("ann").act("result", { scores: { ann: 3, bob: 0 } });
+    expect((await t.result()).standings).toHaveLength(2);
+  });
 });

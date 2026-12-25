@@ -67,7 +67,7 @@ export default function BrowsePage() {
         <Swords className="h-7 w-7 text-pool" />
         <div>
           <h1 className="text-2xl font-bold">Bumper Joust</h1>
-          <p className="text-muted-foreground text-sm">Bumper cars with jousting lances, for 2 to 4 players</p>
+          <p className="text-muted-foreground text-sm">Bumper cars with jousting lances, for 1 to 4 players</p>
         </div>
       </div>
 
@@ -88,6 +88,7 @@ export default function BrowsePage() {
             <li>Ram a car enough and it stops for good, but its driver can still aim</li>
             <li>Jump over a lance for one jump point; green arrows give you more, up to three</li>
             <li>Aim up for the face, or drop off a deck and stab from above: the longer the fall, the harder the hit</li>
+            <li>Start it with nobody else in the lobby to play against three computer drivers</li>
             <li>Everyone plays at once, in real time. Best with a mouse and keyboard, or a gamepad</li>
             <li>Players connect to the host directly, so the host and players can learn each other&apos;s IP address</li>
             <li>

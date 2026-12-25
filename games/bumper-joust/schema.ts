@@ -8,6 +8,8 @@ import { z } from "zod";
 export const ARENAS = ["Classic", "Grand", "Colossal", "Tiltyard"] as const;
 export const OBSTACLES = ["None", "A few", "Lots"] as const;
 export const WINS_NEEDED = 3;
+/** Who fills the other cars when somebody plays alone. The game reports their wins under these ids. */
+export const CPU_DRIVERS: Record<string, string> = { cpu1: "Lady Crash", cpu2: "Baron Bump", cpu3: "Dame Dodgem" };
 
 /** Content row: the settings the host picked at creation time. */
 export interface JoustContent {
@@ -31,7 +33,7 @@ export type Introduction = z.infer<typeof IntroductionSchema>;
 
 export const SignalSchema = z.object({ to: z.string().max(64), data: IntroductionSchema });
 
-/** Player id -> rounds won. */
+/** Player id (or computer driver id, in a solo game) -> rounds won. */
 export const ResultSchema = z.object({
   scores: z.record(z.string().max(64), z.number().int().min(0).max(WINS_NEEDED)),
 });

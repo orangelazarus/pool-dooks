@@ -3,6 +3,7 @@ import { Swords } from "lucide-react";
 import { defineGame, GameError, type SessionContext } from "@/lib/game-sdk";
 import {
   ARENAS,
+  CPU_DRIVERS,
   CreateSchema,
   OBSTACLES,
   ResultSchema,
@@ -19,6 +20,12 @@ import BrowsePage from "./pages/BrowsePage";
 
 type Ctx = SessionContext<JoustContent, JoustState>;
 
+/** Everyone who has been in the match, with the computer's drivers if it was started alone. */
+function drivers(ctx: Ctx) {
+  const people = [...ctx.session.players, ...ctx.session.leftPlayers].map((p) => ({ id: p.id, name: p.username }));
+  return people.length > 1 ? people : [...people, ...Object.entries(CPU_DRIVERS).map(([id, name]) => ({ id, name }))];
+}
+
 const describe = (c: JoustContent) => `${ARENAS[c.arena]} arena · obstacles: ${OBSTACLES[c.obstacles].toLowerCase()}`;
 
 function viewFor(state: JoustState | undefined, viewerId: string | undefined): JoustView {
@@ -33,7 +40,7 @@ export const plugin = defineGame<JoustContent, JoustState>({
   displayName: "Bumper Joust",
   icon: Swords,
   description: "Bumper cars with jousting lances: build up speed and knock your friends out of their seats",
-  minPlayers: 2,
+  minPlayers: 1, // Alone, you play the computer.
   maxPlayers: 4,
 
   async getLobbyMeta(ctx) {
@@ -50,12 +57,11 @@ export const plugin = defineGame<JoustContent, JoustState>({
 
   async buildResult(ctx) {
     const scores = (await ctx.state.get())?.data.scores ?? null;
-    const everyone = [...ctx.session.players, ...ctx.session.leftPlayers];
     return {
       settings: describe(ctx.session.content.data),
       standings: scores
-        ? everyone
-            .map((p) => ({ playerId: p.id, player: p.username, wins: scores[p.id] ?? 0 }))
+        ? drivers(ctx)
+            .map((p) => ({ playerId: p.id, player: p.name, wins: scores[p.id] ?? 0 }))
             .sort((a, b) => b.wins - a.wins)
         : null,
     };
@@ -134,7 +140,7 @@ export const plugin = defineGame<JoustContent, JoustState>({
       input: ResultSchema,
       handler: async (ctx, { scores }: z.infer<typeof ResultSchema>) => {
         if (ctx.viewer!.id !== ctx.session.hostId) throw new GameError(403, "Only the host reports the score");
-        const known = new Set([...ctx.session.players, ...ctx.session.leftPlayers].map((p) => p.id));
+        const known = new Set(drivers(ctx).map((p) => p.id));
         if (Object.keys(scores).some((id) => !known.has(id))) throw new GameError(400, "Unknown player in the score");
         if (Object.values(scores).filter((n) => n === WINS_NEEDED).length !== 1) {
           throw new GameError(400, "The match isn't over");
