@@ -9,6 +9,7 @@ import {
   SignalSchema,
   WINS_NEEDED,
   type JoustContent,
+  type JoustDesktopView,
   type JoustState,
   type JoustView,
 } from "./schema";
@@ -91,6 +92,21 @@ export const plugin = defineGame<JoustContent, JoustState>({
 
   sessionActions: {
     state: { method: "GET", access: "viewer", handler: view },
+
+    // Everything the downloadable game needs, in one request it can repeat: it
+    // has no page to be given these and doesn't listen for broadcasts.
+    desktop: {
+      method: "GET",
+      access: "viewer",
+      handler: async (ctx): Promise<JoustDesktopView> => ({
+        ...(await view(ctx)),
+        status: ctx.session.status,
+        me: ctx.viewer?.id ?? null,
+        hostId: ctx.session.hostId,
+        players: ctx.session.players.map((p) => ({ id: p.id, name: p.username })),
+        settings: ctx.session.content.data,
+      }),
+    },
 
     // Passes one browser's introduction to another. The broadcast carries
     // nothing: introductions hold IP addresses, and anyone may be listening to

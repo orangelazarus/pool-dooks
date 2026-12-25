@@ -88,6 +88,18 @@ export default function BrowsePage() {
             <li>Ram a car enough and it stops for good, but its driver can still aim</li>
             <li>Everyone plays at once, in real time. Best with a mouse and keyboard, or a gamepad</li>
             <li>Players connect to the host directly, so the host and players can learn each other&apos;s IP address</li>
+            <li>
+              Have the{" "}
+              <a
+                href="https://github.com/orangelazarus/bumperjoust/releases/latest"
+                target="_blank"
+                rel="noreferrer"
+                className="underline"
+              >
+                downloaded game
+              </a>
+              ? Choose &quot;Join online game&quot; in it and type the share code
+            </li>
           </ul>
           <Button onClick={handleCreate} disabled={creating} className="w-full gap-2">
             <Gamepad2 className="h-4 w-4" />
