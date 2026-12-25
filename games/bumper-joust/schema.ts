@@ -48,3 +48,12 @@ export interface JoustState {
 export interface JoustView {
   inbox: Array<{ from: string; data: Introduction }>;
 }
+
+/** What the downloadable game is shown. Released copies read this, so only add to it. */
+export interface JoustDesktopView extends JoustView {
+  status: string;
+  me: string | null;
+  hostId: string;
+  players: Array<{ id: string; name: string }>;
+  settings: JoustContent;
+}

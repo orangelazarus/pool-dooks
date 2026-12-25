@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createTestSession } from "@/lib/game-sdk/testing";
 import { plugin } from "./plugin";
-import type { JoustView } from "./schema";
+import type { JoustDesktopView, JoustView } from "./schema";
 
 const intro = (id: string) => ({ v: 1, id: id.repeat(16), sdp: "v=0 203.0.113.7", ice: [["0", 0, "candidate:1 203.0.113.7"]] });
 
@@ -61,5 +61,22 @@ describe("Bumper Joust", () => {
     await t.leave("cat");
     expect(t.status()).toBe("completed");
     expect((await t.result()).standings).toBeNull();
+  });
+
+  it("tells the downloadable game about the lobby, then the match", async () => {
+    const t = createTestSession(plugin, { players: ["ann", "bob"], content: { arena: 3, obstacles: 1 }, isPublic: true });
+    const ask = (id: string | null) => t.as(id).act<JoustDesktopView>("desktop");
+    expect(await ask("bob")).toMatchObject({
+      status: "lobby",
+      me: "bob",
+      hostId: "ann",
+      players: [{ id: "ann" }, { id: "bob" }],
+      settings: { arena: 3, obstacles: 1 },
+      inbox: [],
+    });
+    await t.start();
+    await t.as("ann").act("signal", { to: "bob", data: intro("a") });
+    expect(await ask("bob")).toMatchObject({ status: "in_progress", inbox: [{ from: "ann" }] });
+    expect(JSON.stringify(await ask(null))).not.toContain("203.0.113.7");
   });
 });
