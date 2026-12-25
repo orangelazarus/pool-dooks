@@ -86,6 +86,8 @@ export default function BrowsePage() {
           <ul className="text-xs text-muted-foreground space-y-1 list-disc pl-4">
             <li>The faster you close in, the harder your lance hits, and theirs hits you</li>
             <li>Ram a car enough and it stops for good, but its driver can still aim</li>
+            <li>Jump over a lance for one jump point; green arrows give you more, up to three</li>
+            <li>Aim up for the face, or drop off a deck and stab from above: the longer the fall, the harder the hit</li>
             <li>Everyone plays at once, in real time. Best with a mouse and keyboard, or a gamepad</li>
             <li>Players connect to the host directly, so the host and players can learn each other&apos;s IP address</li>
             <li>
