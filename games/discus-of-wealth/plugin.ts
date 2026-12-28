@@ -36,6 +36,7 @@ import {
 import { DiscusBoard } from "./components/DiscusBoard";
 import { DiscusReveal } from "./components/DiscusReveal";
 import { DiscusScreen } from "./components/DiscusScreen";
+import { DiscusScreenReveal } from "./components/DiscusScreenReveal";
 import BrowsePage from "./pages/BrowsePage";
 
 type Ctx = SessionContext<DiscusContent, DiscusState>;
@@ -322,5 +323,6 @@ export const plugin = defineGame<DiscusContent, DiscusState>({
   PlayComponent: DiscusBoard,
   RevealComponent: DiscusReveal,
   ScreenComponent: DiscusScreen,
+  ScreenRevealComponent: DiscusScreenReveal,
   BrowsePage,
 });
