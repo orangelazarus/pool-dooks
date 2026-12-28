@@ -4,6 +4,7 @@ import { db, sessions, sessionPlayers, profiles } from "@/lib/db";
 import { and, eq } from "drizzle-orm";
 import { Lobby } from "@/components/session/Lobby";
 import { GuestJoin } from "@/components/session/GuestJoin";
+import { Rejoin } from "@/components/session/Rejoin";
 import { SessionNotice } from "@/components/session/SessionNotice";
 import { ScreenHostNotice } from "@/components/session/ScreenHostNotice";
 import { EXPIRED_MESSAGE, expireIfStale, lobbyExpiresAt } from "@/lib/sessions/expiry";
@@ -44,14 +45,16 @@ export default async function SessionPage({
     .orderBy(sessionPlayers.joinOrder);
 
   // Removed by the host: they don't get auto-joined back in.
+  let hasLeft = false;
   if (user) {
     const [mine] = await db
-      .select({ kicked: sessionPlayers.kicked })
+      .select({ kicked: sessionPlayers.kicked, isActive: sessionPlayers.isActive })
       .from(sessionPlayers)
       .where(and(eq(sessionPlayers.sessionId, session.id), eq(sessionPlayers.playerId, user.id)));
     if (mine?.kicked) {
       return <SessionNotice title="You were removed from this game" message="The host removed you from this lobby." />;
     }
+    hasLeft = !!mine && !mine.isActive;
   }
 
   const isPlayer = !!user && players.some((p) => p.playerId === user.id);
@@ -79,6 +82,10 @@ export default async function SessionPage({
     if (!user) {
       return <GuestJoin shareCode={code} gameTitle={`${plugin.displayName}${subtitle ? ` — ${subtitle}` : ""}`} />;
     }
+
+    // Someone who left is never seated again just by rendering this page: it may
+    // be their own lobby's refresh, finishing after they left. The browser decides.
+    if (!isPlayer && hasLeft) return <Rejoin shareCode={code} />;
 
     // Auto-join if not a player
     if (!isPlayer) {

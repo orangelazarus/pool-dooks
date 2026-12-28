@@ -2,6 +2,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { ShareCode } from "./ShareCode";
+import { rememberSeat } from "./Rejoin";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -49,6 +50,12 @@ export function Lobby({
   const { status: pushStatus, subscribe } = usePushNotifications();
   const [starting, setStarting] = useState(false);
   const isHost = currentUserId === hostId;
+
+  // If they leave, a refresh of this page must not put them back; see Rejoin.
+  const isSeated = initialPlayers.some((p) => p.playerId === currentUserId);
+  useEffect(() => {
+    if (isSeated) rememberSeat(shareCode);
+  }, [isSeated, shareCode]);
 
   // Counts a public lobby down to its closing time. At zero the page is
   // reloaded, and the server (the only real timekeeper) shows it as expired.
