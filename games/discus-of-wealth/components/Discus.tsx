@@ -61,7 +61,18 @@ function ending(spins: number, slice: number): { rest: number; held: number | nu
  * flapper. `spins` counts every spin, so each one animates — even one that
  * lands where the last did. The server chose the wedge; this only shows it.
  */
-export function Discus({ wedges, landed, spins }: { wedges: Wedge[]; landed: number | null; spins: number }) {
+export function Discus({
+  wedges,
+  landed,
+  spins,
+  className = "max-w-[18rem]",
+}: {
+  wedges: Wedge[];
+  landed: number | null;
+  spins: number;
+  /** Its size; a phone's by default. */
+  className?: string;
+}) {
   const slice = 360 / wedges.length;
   const top = Math.max(...wedges.map((w) => (w.kind === "cash" ? w.value : 0)));
   const disc = useRef<SVGSVGElement>(null);
@@ -131,7 +142,7 @@ export function Discus({ wedges, landed, spins }: { wedges: Wedge[]; landed: num
   }, [spins, landed, slice]);
 
   return (
-    <div className="relative mx-auto w-full max-w-[18rem] aspect-square">
+    <div className={`relative mx-auto w-full aspect-square ${className}`}>
       {/* The flapper, hinged at the bottom */}
       <div
         ref={flapper}

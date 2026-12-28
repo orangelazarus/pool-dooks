@@ -101,7 +101,7 @@ export function DiscusBoard({ shareCode, currentUserId, hostId, players, deadlin
 }
 
 /** One line on what just happened, or whose move it is. */
-function describe(view: DiscusView, name: (id: string) => string): string {
+export function describe(view: DiscusView, name: (id: string) => string): string {
   const last: Happening | null = view.last;
   const who = name;
   if (view.phase === "bonusPick") return `${who(view.turnId)} is choosing ${BONUS_CONSONANTS} consonants and a vowel`;
