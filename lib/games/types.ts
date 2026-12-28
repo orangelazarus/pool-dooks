@@ -98,6 +98,9 @@ export interface GamePlugin {
   /** The game on a shared big screen; undefined if the game has no big-screen mode. */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   ScreenComponent?: React.ComponentType<any>;
+  /** The results on the big screen; RevealComponent, enlarged, without it. */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  ScreenRevealComponent?: React.ComponentType<any>;
 
   /**
    * Page shown at /games/[gameType] — browse/discover content for this game.

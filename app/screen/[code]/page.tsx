@@ -50,12 +50,12 @@ export default async function ScreenPage({ params }: { params: Promise<{ code: s
 
   const players = (
     await db
-      .select({ playerId: sessionPlayers.playerId, username: profiles.username, avatarUrl: profiles.avatarUrl })
+      .select({ playerId: sessionPlayers.playerId, username: profiles.username, avatarUrl: profiles.avatarUrl, seat: sessionPlayers.joinOrder })
       .from(sessionPlayers)
       .leftJoin(profiles, eq(sessionPlayers.playerId, profiles.id))
       .where(and(eq(sessionPlayers.sessionId, session.id), eq(sessionPlayers.isActive, true)))
       .orderBy(sessionPlayers.joinOrder)
-  ).map((p) => ({ playerId: p.playerId!, username: p.username ?? "Unknown", avatarUrl: p.avatarUrl ?? undefined }));
+  ).map((p) => ({ playerId: p.playerId!, username: p.username ?? "Unknown", avatarUrl: p.avatarUrl ?? undefined, seat: p.seat }));
 
   if (session.status === "lobby") {
     const { subtitle } = (await plugin.getLobbyMeta?.(session)) ?? { subtitle: "" };
@@ -103,17 +103,26 @@ export default async function ScreenPage({ params }: { params: Promise<{ code: s
 
   // Completed: the results, large.
   const result = await plugin.buildResult(session);
-  const { RevealComponent } = plugin;
+  const { RevealComponent, ScreenRevealComponent } = plugin;
+  const onward = (
+    <Link href={isHost ? plugin.browsePath : "/home"} className={cn(buttonVariants({ size: "lg" }))}>
+      {isHost ? "Pick the next game" : "Home"}
+    </Link>
+  );
+  if (ScreenRevealComponent) {
+    return (
+      <ScreenFrame>
+        <ScreenRevealComponent {...result} shareCode={code} isHost={isHost} players={players} />
+        <div className="fixed bottom-6 right-8">{onward}</div>
+      </ScreenFrame>
+    );
+  }
   return (
     <ScreenFrame>
       {/* The reveal is laid out for a phone; zoomed, it reads from across a room. */}
       <div className="flex-1 w-full max-w-3xl mx-auto px-8 py-10 lg:[zoom:1.4]">
         <RevealComponent {...result} />
-        <div className="flex justify-center gap-3 mt-10">
-          <Link href={isHost ? plugin.browsePath : "/home"} className={cn(buttonVariants({ size: "lg" }))}>
-            {isHost ? "Pick the next game" : "Home"}
-          </Link>
-        </div>
+        <div className="flex justify-center gap-3 mt-10">{onward}</div>
       </div>
     </ScreenFrame>
   );

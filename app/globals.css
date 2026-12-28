@@ -169,3 +169,33 @@
     @apply font-sans;
   }
 }
+
+/*
+ * The big screen (/screen/<code>) is a stage: always dark, whatever the
+ * device's setting, and scaled as a whole. One rem is a hundredth of the
+ * display's width (or as much as its height allows), so a layout that fits a
+ * laptop fits a 4K TV. The floor keeps it usable on a small window.
+ */
+html:has([data-big-screen]) {
+  font-size: max(9px, min(1vw, 1.78vh));
+}
+[data-big-screen] {
+  color-scheme: dark;
+  --background: #0a2536;
+  --foreground: #f7fbfd;
+  --card: #15405a;
+  --card-foreground: #f7fbfd;
+  --primary-text: #e5e059;
+  --secondary-text: #bdd358;
+  --muted: #1c4c69;
+  --muted-foreground: #a9c4d2;
+  --accent: #1c4c69;
+  --accent-foreground: #f7fbfd;
+  --destructive: #ff7f78;
+  --destructive-text: #ff9d97;
+  --pool-text: #6fcaf2;
+  --dooks-text: #dba872;
+  --border: rgb(255 255 255 / 18%);
+  --input: rgb(255 255 255 / 24%);
+  background: radial-gradient(120% 90% at 50% 0%, #14506f 0%, #0a2536 65%) fixed;
+}

@@ -552,7 +552,7 @@ defineGame({
 Party games are often played in one room around a TV, with everyone answering on their phone. Define a `ScreenComponent` and your game gets a big-screen mode at `/screen/<code>`:
 
 - **The lobby** shows the join code, the join URL and a QR code, and the live list of players. Core draws it, not your game.
-- **During play** it shows your `ScreenComponent`. **Afterwards** it shows your `RevealComponent`, larger.
+- **During play** it shows your `ScreenComponent`. **Afterwards** it shows your `ScreenRevealComponent`, or without one your `RevealComponent`, larger.
 - **The host may run the game from the screen without taking a seat.** The setup page offers "Run it on a big screen". A host who does that has `ctx.role === "host"`: they may call `"host"` and `"viewer"` actions but not `"player"` ones, and they aren't in `ctx.session.players`. To play as well, they join from their phone, which is a separate guest, or take a seat from the lobby there. Don't define a `ScreenComponent` if your game needs the host to have a seat.
 - **Any player may open the screen too**, for example a remote player on their laptop next to their phone.
 
@@ -572,7 +572,30 @@ export function HotTakeScreen({ shareCode, isHost, statement, initialView }: Hot
 }
 ```
 
-Design it for a room: large type, nothing to tap except the host's controls, and every phase readable from across the room. `useScreenMode()` from `@/lib/game-sdk/client` tells a shared component it is on the screen. In tests, `t.screen(openedBy).view(action)` and `.playProps()` show what the screen gets. Pass `screenHost: "tv"` to `createTestSession` for a host without a seat.
+Design it for a room, and for someone in it who isn't playing and has never seen the game. At any moment they should be able to say whose move it is, what that player just did, and what it was worth:
+
+- **One big thing at a time**, with a headline that says it in a sentence: "Ann says T: there are four!"
+- **Show choices as they're made**, not only their outcome. If a choice lives only in the phone's own state, broadcast it (Farkle's `select` action does this for dice).
+- **Play results out in steps**, and hold the last thing that happened long enough to read it.
+- **Nothing to tap** except the host's controls. Nobody can scroll a TV.
+
+`@/lib/game-sdk/client` has the parts, so games look alike and players keep their colors:
+
+| | |
+|---|---|
+| `Stage` | The frame: `title`, `status`, `headline`, `detail`, `footer`, `controls`. Its content shrinks to fit the screen. With no content, the headline fills it: a title card |
+| `PlayerRail` | Everyone along the bottom in their color, with `states` (`active`, `done`, `waiting`), `values` such as scores, and points just `gained` |
+| `PlayerTag`, `playerColor` | A player's name in their color, inside a sentence; just the color |
+| `Burst` | Something that just happened, too big to miss |
+| `useSteps(key, count, ms)` | How many steps of a reveal to show by now |
+| `useSlides`, `SlideControls` | A show that runs itself, and can be paused or stepped through |
+| `Podium` | The end: places called out from the bottom up, then the winner |
+
+Sizes are in rem, and the root font size follows the display: 100rem by 56rem is always one full screen. The screen is always dark, whatever the device prefers.
+
+`ScreenRevealComponent` gets everything `buildResult` returns, plus `players`, `shareCode` and `isHost`. Core adds the button that leads on to the next game.
+
+Try your screen with the most players and the longest text your game allows. `useScreenMode()` from `@/lib/game-sdk/client` tells a shared component it is on the screen. In tests, `t.screen(openedBy).view(action)` and `.playProps()` show what the screen gets. Pass `screenHost: "tv"` to `createTestSession` for a host without a seat.
 
 ---
 

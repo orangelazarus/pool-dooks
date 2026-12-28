@@ -30,7 +30,7 @@ export function ScreenFrame({ children }: { children: React.ReactNode }) {
 
   return (
     <ScreenModeProvider value={true}>
-      <div className="min-h-screen flex flex-col" data-big-screen>
+      <div className="min-h-screen flex flex-col text-foreground" data-big-screen>
         {children}
       </div>
     </ScreenModeProvider>

@@ -262,6 +262,7 @@ export function defineGame<C = unknown, S = unknown>(def: GameDefinition<C, S>):
     PlayComponent: def.PlayComponent,
     RevealComponent: def.RevealComponent,
     ScreenComponent: def.ScreenComponent,
+    ScreenRevealComponent: def.ScreenRevealComponent,
     BrowsePage: def.BrowsePage,
     CreatePage: def.CreatePage,
     LibraryPage: def.LibraryPage,

@@ -14,6 +14,20 @@ export type { Player, GameState } from "@/hooks/useGameState";
 export type { SessionEvent } from "@/lib/realtime/events";
 export { shuffle, pickOne, pickSome } from "./shared";
 export { Standings, type StandingsRow } from "./components/Standings";
+export {
+  Burst,
+  PlayerRail,
+  PlayerTag,
+  Podium,
+  SlideControls,
+  Stage,
+  playerColor,
+  useSlides,
+  useSteps,
+  type PodiumRow,
+  type SeatState,
+  type StagePlayer,
+} from "./components/stage";
 
 /** A rejected action. `data` is the server's JSON, which may carry extra fields a game attached. */
 export class GameActionError extends Error {
