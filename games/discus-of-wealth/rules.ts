@@ -106,7 +106,7 @@ export function spin(state: DiscusState, playerId: string, wedge: number): Discu
   if (landed.kind === "bankrupt") {
     return passTurn(
       { ...spun, roundMoney: { ...state.roundMoney, [playerId]: 0 } },
-      { kind: "bankrupt", playerId, wedge }
+      { kind: "bankrupt", playerId, wedge, amount: -(state.roundMoney[playerId] ?? 0) }
     );
   }
   if (landed.kind === "lose") return passTurn(spun, { kind: "lose", playerId, wedge });

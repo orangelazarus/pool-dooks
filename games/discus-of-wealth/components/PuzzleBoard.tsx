@@ -3,7 +3,19 @@ import { cn } from "@/lib/utils";
 import { COLUMNS, HIDDEN, ROWS } from "../board";
 
 /** The puzzle board: pool-blue where there's no letter, white tiles for the puzzle. */
-export function PuzzleBoard({ board, category, big = false }: { board: string[]; category: string; /** TV-sized letters. */ big?: boolean }) {
+export function PuzzleBoard({
+  board,
+  category,
+  big = false,
+  highlight,
+}: {
+  board: string[];
+  category: string;
+  /** TV-sized letters. */
+  big?: boolean;
+  /** A letter to light up: the one just called. */
+  highlight?: string;
+}) {
   return (
     <div className="space-y-2">
       <div className="rounded-xl bg-dooks p-1.5 sm:p-2 shadow-md">
@@ -18,10 +30,11 @@ export function PuzzleBoard({ board, category, big = false }: { board: string[];
                   key={`${r}-${c}-${ch}`}
                   className={cn(
                     "aspect-[3/4] rounded-[3px] grid place-items-center font-bold text-black leading-none",
-                    big ? "text-[clamp(1rem,3.2vw,3.5rem)]" : "text-[clamp(0.6rem,3.6vw,1.35rem)]",
+                    big ? "text-[2.9rem]" : "text-[clamp(0.6rem,3.6vw,1.35rem)]",
                     !onBoard && "invisible",
                     onBoard && !tile && "bg-pool/80",
-                    tile && "bg-white shadow-inner",
+                    tile && (highlight && ch === highlight ? "bg-primary" : "bg-white"),
+                    tile && "shadow-inner",
                     tile && ch !== HIDDEN && "animate-in zoom-in-50 fade-in duration-500"
                   )}
                 >

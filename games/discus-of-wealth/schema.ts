@@ -33,7 +33,7 @@ export interface Happening {
   letter?: string;
   /** How many of `letter` are in the puzzle. */
   count?: number;
-  /** Money won (letter, solved) or paid (vowel, as a negative). */
+  /** Money won (letter, solved), or paid (vowel) or lost (bankrupt) as a negative. */
   amount?: number;
   guess?: string;
 }

@@ -46,6 +46,7 @@ describe("Discus of Wealth", () => {
     landOn(BANKRUPT);
     await t.as("p1").act("spin");
     expect(t.state()!.roundMoney.p1).toBe(0);
+    expect(t.state()!.last).toMatchObject({ kind: "bankrupt", amount: -2150 });
     expect((await view(t, "p2")).wedge).toBe(BANKRUPT); // the discus shows where it landed
     expect(t.state()!.turnId).toBe("p2");
     await expect(t.as("p1").act("spin")).rejects.toThrow("not your turn");
