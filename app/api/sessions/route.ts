@@ -24,6 +24,11 @@ const CreateSchema = z.object({
   rematchFrom: z.string().optional(),
   /** Set to skip carrying a group over even if the caller has an open proposal. */
   skipRematch: z.boolean().optional(),
+  /**
+   * False: the host runs the game on a big screen and takes no seat. Only for
+   * games with a ScreenComponent, and never on a rematch (the group is seated).
+   */
+  hostPlays: z.boolean().optional().default(true),
 });
 
 export async function POST(req: NextRequest) {
@@ -37,7 +42,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
   }
 
-  const { gameType, gameContentId, randomizeOrder, isPublic, rematchFrom, skipRematch } = parsed.data;
+  const { gameType, gameContentId, randomizeOrder, isPublic, rematchFrom, skipRematch, hostPlays } = parsed.data;
   const timerSeconds = parsed.data.timerSeconds ?? null;
 
   // Validate the game type, and that the content exists and this user may play it
@@ -46,6 +51,9 @@ export async function POST(req: NextRequest) {
     await plugin.getContentMeta(gameContentId, user.id);
     if (timerSeconds !== null && !plugin.timer?.options.includes(timerSeconds)) {
       return NextResponse.json({ error: "That timer isn't offered for this game" }, { status: 400 });
+    }
+    if (!hostPlays && !plugin.ScreenComponent) {
+      return NextResponse.json({ error: "This game can't be run from a big screen" }, { status: 400 });
     }
   } catch {
     return NextResponse.json({ error: "Game content not found" }, { status: 404 });
@@ -123,15 +131,18 @@ export async function POST(req: NextRequest) {
     })
     .returning();
 
-  // Seed players: just the host normally, or the whole confirmed group on a rematch.
-  const roster = previous?.carryOver ?? [user.id];
-  await db.insert(sessionPlayers).values(
-    roster.map((playerId, joinOrder) => ({
-      sessionId: session.id,
-      playerId,
-      joinOrder,
-    }))
-  );
+  // Seed players: just the host normally, nobody when the host runs the big
+  // screen, or the whole confirmed group on a rematch.
+  const roster = previous?.carryOver ?? (hostPlays ? [user.id] : []);
+  if (roster.length > 0) {
+    await db.insert(sessionPlayers).values(
+      roster.map((playerId, joinOrder) => ({
+        sessionId: session.id,
+        playerId,
+        joinOrder,
+      }))
+    );
+  }
 
   if (previous) {
     await db

@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { LogOut, MoreHorizontal, UserX } from "lucide-react";
+import { LogOut, MonitorUp, MoreHorizontal, UserX } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,16 +16,20 @@ interface PlayMenuProps {
   currentUserId: string;
   hostId: string;
   players: Array<{ playerId: string; username: string }>;
+  /** The game can carry on without someone (onPlayerLeft): offer leaving and removing. */
+  canLeave: boolean;
+  /** The game has a big-screen view: offer opening it. */
+  hasScreen: boolean;
 }
 
 /**
- * Leaving mid-game, and the host removing a player. Shown only for games
- * that can carry on without someone (onPlayerLeft). Leaving is final.
+ * Opening the big screen, leaving mid-game, and the host removing a player.
+ * Leaving is final.
  */
-export function PlayMenu({ shareCode, currentUserId, hostId, players }: PlayMenuProps) {
+export function PlayMenu({ shareCode, currentUserId, hostId, players, canLeave, hasScreen }: PlayMenuProps) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
-  const others = currentUserId === hostId ? players.filter((p) => p.playerId !== currentUserId) : [];
+  const others = canLeave && currentUserId === hostId ? players.filter((p) => p.playerId !== currentUserId) : [];
 
   const run = async (url: string, body: unknown, confirmText: string) => {
     if (!window.confirm(confirmText)) return;
@@ -56,6 +60,15 @@ export function PlayMenu({ shareCode, currentUserId, hostId, players }: PlayMenu
           <MoreHorizontal className="h-4 w-4" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-52">
+          {hasScreen && (
+            <DropdownMenuItem
+              className="gap-2 cursor-pointer"
+              onClick={() => window.open(`/screen/${shareCode}`, "_blank", "noopener")}
+            >
+              <MonitorUp className="h-4 w-4" /> Open big screen
+            </DropdownMenuItem>
+          )}
+          {hasScreen && canLeave && <DropdownMenuSeparator />}
           {others.map((p) => (
             <DropdownMenuItem
               key={p.playerId}
@@ -68,14 +81,16 @@ export function PlayMenu({ shareCode, currentUserId, hostId, players }: PlayMenu
             </DropdownMenuItem>
           ))}
           {others.length > 0 && <DropdownMenuSeparator />}
-          <DropdownMenuItem
-            className="gap-2 text-destructive cursor-pointer"
-            onClick={() =>
-              run(`/api/sessions/${shareCode}/leave`, null, "Leave this game? You can't rejoin it, but you can still watch if it's public.")
-            }
-          >
-            <LogOut className="h-4 w-4" /> Leave game
-          </DropdownMenuItem>
+          {canLeave && (
+            <DropdownMenuItem
+              className="gap-2 text-destructive cursor-pointer"
+              onClick={() =>
+                run(`/api/sessions/${shareCode}/leave`, null, "Leave this game? You can't rejoin it, but you can still watch if it's public.")
+              }
+            >
+              <LogOut className="h-4 w-4" /> Leave game
+            </DropdownMenuItem>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
     </div>

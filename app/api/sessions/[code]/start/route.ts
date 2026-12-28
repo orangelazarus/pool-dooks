@@ -54,7 +54,9 @@ export async function POST(
       }
 
       const { tokenOrder, firstPlayerId } = await plugin.start(locked, locked.randomizeOrder ?? false);
-      const resolvedFirstPlayerId = firstPlayerId ?? locked.hostId;
+      // A host running the big screen has no seat, so their turn can't come first.
+      const hostSeated = players.some((p) => p.playerId === locked.hostId);
+      const resolvedFirstPlayerId = firstPlayerId ?? (hostSeated ? locked.hostId : players[0].playerId!);
 
       const [updated] = await tx
         .update(sessions)

@@ -3,12 +3,21 @@ import { Geist } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
 import { ServiceWorkerRegistration } from "@/components/ServiceWorkerRegistration";
+import { SITE_IMAGE, SITE_URL } from "@/lib/site";
 
 const geist = Geist({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "Pool Dooks",
-  description: "Play Pool Dooks with friends across any device",
+  description: "Free party games to play with friends on any device. No account needed.",
+  // Pages that set their own (session invites) replace these.
+  openGraph: {
+    siteName: "Pool Dooks",
+    type: "website",
+    images: [SITE_IMAGE],
+  },
+  twitter: { card: "summary", images: [SITE_IMAGE] },
   manifest: "/manifest.json",
   // Served from /icons, which the auth proxy lets through for logged-out visitors.
   icons: {

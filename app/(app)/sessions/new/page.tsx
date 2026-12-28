@@ -11,7 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Separator } from "@/components/ui/separator";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
-import { Shuffle, Gamepad2, Users, Globe, Timer } from "lucide-react";
+import { Shuffle, Gamepad2, Users, Globe, Timer, MonitorUp } from "lucide-react";
 
 const OFF = "off";
 const describeSeconds = (n: number) =>
@@ -36,6 +36,9 @@ export default function NewSessionPage() {
   const [timer, setTimer] = useState<{ options: number[]; label: string } | null>(null);
   const [timerChoice, setTimerChoice] = useState(OFF);
   const [rematchGroup, setRematchGroup] = useState<string[] | null>(null);
+  // Offered only by games with a big-screen view.
+  const [screenOffered, setScreenOffered] = useState(false);
+  const [onBigScreen, setOnBigScreen] = useState(false);
 
   // If the player opened a "play again" prompt before coming here to pick content,
   // their confirmed group is carried into whatever they create — say so up front.
@@ -54,11 +57,16 @@ export default function NewSessionPage() {
           setContentTitle(d.title);
           setRandomizeText(d.randomize ?? null);
           setTimer(d.timer ?? null);
+          setScreenOffered(!!d.screen);
           if (timerParam && d.timer?.options.includes(Number(timerParam))) setTimerChoice(timerParam);
         })
         .catch(() => {});
     }
   }, [gameType, gameContentId, timerParam]);
+
+  // A carried-over group is seated already, host included.
+  const carryingGroup = !!rematchGroup && rematchGroup.length > 1;
+  const bigScreen = screenOffered && onBigScreen && !carryingGroup;
 
   const handleCreate = async () => {
     if (!gameType || !gameContentId) { toast.error("No game selected"); return; }
@@ -73,11 +81,12 @@ export default function NewSessionPage() {
           randomizeOrder: randomize,
           isPublic,
           timerSeconds: timer && timerChoice !== OFF ? Number(timerChoice) : null,
+          hostPlays: !bigScreen,
         }),
       });
       if (!res.ok) throw new Error();
       const { shareCode } = await res.json();
-      router.push(`/sessions/${shareCode}`);
+      router.push(bigScreen ? `/screen/${shareCode}` : `/sessions/${shareCode}`);
     } catch {
       toast.error("Failed to create session");
       setCreating(false);
@@ -179,6 +188,22 @@ export default function NewSessionPage() {
               </div>
               <Switch id="public" checked={isPublic} onCheckedChange={setIsPublic} />
             </div>
+            {screenOffered && !carryingGroup && (
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <Label htmlFor="big-screen" className="cursor-pointer flex items-center gap-2">
+                    <MonitorUp className="h-4 w-4" />
+                    Run it on a big screen
+                  </Label>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    {onBigScreen
+                      ? "This device becomes the shared screen and doesn't play. Everyone joins on their phone, you too if you want to play"
+                      : "You play from this device. Anyone can still open the big screen from the lobby"}
+                  </p>
+                </div>
+                <Switch id="big-screen" checked={onBigScreen} onCheckedChange={setOnBigScreen} />
+              </div>
+            )}
             <Button onClick={handleCreate} disabled={creating} className="w-full">
               {creating ? "Creating..." : "Create Session"}
             </Button>

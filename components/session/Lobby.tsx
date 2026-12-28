@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { useSession } from "@/hooks/useSession";
 import type { Player } from "@/hooks/useGameState";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
-import { Bell, Crown, Eye, Globe, Lock, LogOut, Play, Users, X } from "lucide-react";
+import { Bell, Crown, Eye, Globe, Lock, LogOut, MonitorUp, Play, Users, X } from "lucide-react";
 import { toast } from "sonner";
 
 interface LobbyProps {
@@ -28,6 +28,8 @@ interface LobbyProps {
   expiresAt: string | null;
   /** The lobby was already full: this viewer isn't a player and will watch the game. */
   isSpectator: boolean;
+  /** The game has a big-screen view. */
+  hasScreen: boolean;
 }
 
 export function Lobby({
@@ -41,6 +43,7 @@ export function Lobby({
   isPublic,
   expiresAt,
   isSpectator,
+  hasScreen,
 }: LobbyProps) {
   const router = useRouter();
   const { status: pushStatus, subscribe } = usePushNotifications();
@@ -249,6 +252,19 @@ export function Lobby({
         <p className="text-center text-sm text-muted-foreground">
           Waiting for the host to start the game...
         </p>
+      )}
+
+      {hasScreen && !isSpectator && (
+        <a
+          href={`/screen/${shareCode}`}
+          target="_blank"
+          rel="noopener"
+          className="flex items-center justify-center gap-2 mt-3 text-sm text-muted-foreground hover:text-foreground"
+          data-open-screen
+        >
+          <MonitorUp className="h-4 w-4" />
+          Show it on a big screen
+        </a>
       )}
 
       {!isSpectator && players.some((p) => p.playerId === currentUserId) && (

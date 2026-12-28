@@ -26,6 +26,7 @@ someone joins. To check production instead, set `BASE=https://pooldooks.com`.
 | `gameplay.mjs` | Lobby join, leave, rejoin and remove; reopening the invite mid-game; leaving mid-game in Subterfuge and Acrophobia. All of it depends on live updates. | 8 |
 | `security.mjs` | Who may listen and send on a session's live channel; private stories stay private; GET actions answer. | 4 |
 | `auth.mjs` | Login by username or email without leaking the email; profile creation tied to the caller; Supabase REST closed on app tables. | 0 (uses throwaway email accounts) |
+| `big-screen.mjs` | A host runs Subterfuge from a big screen without a seat; the screen's lobby, live progress, results and final scores; a player's own screen never shows their secrets. Private by default (needs migration 0017), `PUBLIC=1` for public; `SHOTS=1` screenshots each stage. | 3 |
 | `removal-race.mjs` | A player removed the instant their lobby appears is still told (#35). | 2 |
 | `editor.mjs` | The Pool Dooks editor loads and takes typing. | 1 |
 | `cleanup.mjs` | Lists what the scripts left behind; `--delete` removes it. | – |

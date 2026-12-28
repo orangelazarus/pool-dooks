@@ -45,10 +45,17 @@ export function SubterfugeReveal({ title, standings, rounds }: SubterfugeRevealP
             {rounds.map((round, i) => (
               <div key={i} className="border rounded-lg p-3 space-y-2">
                 <p className="text-sm font-medium">
-                  {round.prompt.includes("_____")
-                    ? round.prompt.replace("_____", round.answer)
-                    : `${round.prompt} ${round.answer}`}
+                  <PromptWithAnswer prompt={round.prompt} answer={round.answer} />
                 </p>
+                {(() => {
+                  const truth = round.choices.find((c) => c.isTruth);
+                  if (!truth) return null;
+                  return (
+                    <p className="text-xs text-green-700 dark:text-green-400">
+                      ✓ {truth.pickers.length > 0 ? `Found by ${truth.pickers.join(", ")}` : "Nobody found the truth"}
+                    </p>
+                  );
+                })()}
                 <ul className="space-y-1 text-xs text-muted-foreground">
                   {round.choices
                     // Decoys only matter if someone fell for one.
@@ -66,5 +73,22 @@ export function SubterfugeReveal({ title, standings, rounds }: SubterfugeRevealP
         </div>
       )}
     </div>
+  );
+}
+
+function PromptWithAnswer({ prompt, answer }: { prompt: string; answer: string }) {
+  const highlighted = (
+    <mark className="rounded bg-green-100 px-1 font-semibold text-green-800 dark:bg-green-900/40 dark:text-green-300">
+      {answer}
+    </mark>
+  );
+  const i = prompt.indexOf("_____");
+  if (i === -1) return <>{prompt} {highlighted}</>;
+  return (
+    <>
+      {prompt.slice(0, i)}
+      {highlighted}
+      {prompt.slice(i + 5)}
+    </>
   );
 }

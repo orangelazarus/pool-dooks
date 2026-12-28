@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import { VenetianMask } from "lucide-react";
 import { defineGame, GameError, type SessionContext } from "@/lib/game-sdk";
 import {
   CreateSchema,
@@ -24,6 +25,7 @@ import {
 } from "./rules";
 import { SubterfugeBoard } from "./components/SubterfugeBoard";
 import { SubterfugeReveal } from "./components/SubterfugeReveal";
+import { SubterfugeScreen } from "./components/SubterfugeScreen";
 import BrowsePage from "./pages/BrowsePage";
 
 type Ctx = SessionContext<SubterfugeContent, SubterfugeState>;
@@ -78,6 +80,7 @@ function settle(ctx: Ctx, state: SubterfugeState): SubterfugeState {
 export const plugin = defineGame<SubterfugeContent, SubterfugeState>({
   gameType: "subterfuge",
   displayName: "Subterfuge",
+  icon: VenetianMask,
   description: "Write a lie convincing enough to fool your friends — then find the truth among theirs",
   minPlayers: 2,
   maxPlayers: 8,
@@ -244,5 +247,6 @@ export const plugin = defineGame<SubterfugeContent, SubterfugeState>({
 
   PlayComponent: SubterfugeBoard,
   RevealComponent: SubterfugeReveal,
+  ScreenComponent: SubterfugeScreen,
   BrowsePage,
 });

@@ -164,7 +164,13 @@ export async function buildSessionContext<C, S>(
   };
 
   const isPlayer = !!viewer && players.some((p) => p.id === viewer.id);
-  const role: ViewerRole | null = isPlayer ? "player" : row.isPublic ? "observer" : null;
+  const role: ViewerRole | null = isPlayer
+    ? "player"
+    : viewer && viewer.id === row.hostId
+      ? "host"
+      : row.isPublic
+        ? "observer"
+        : null;
 
   // Held until the action's transaction commits, so nobody hears about a
   // change that gets rolled back. Delivery problems never fail the action.
