@@ -361,6 +361,13 @@ export interface GameDefinition<C = unknown, S = unknown> {
    */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   ScreenComponent?: React.ComponentType<any>;
+  /**
+   * The results on the big screen, using all of it. Gets buildResult's props
+   * plus `players`, `shareCode` and `isHost`. Without it, the screen shows
+   * RevealComponent, enlarged.
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  ScreenRevealComponent?: React.ComponentType<any>;
   /** Page at /games/<gameType>. */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   BrowsePage: React.ComponentType<any>;

@@ -81,7 +81,7 @@ try {
   await writeLie(p1, lie1);
   check(
     "lying: screen shows who's done, live",
-    await until(async () => (await tv.locator("[data-screen-progress] .bg-primary\\/15").count()) === 1)
+    await until(async () => (await tv.locator("[data-screen-progress] [data-state=done]").count()) === 1)
   );
   await shot(tv, "2-lying");
   check("lying: screen doesn't show the lie", !(await screenText(tv)).includes(lie1));
@@ -103,7 +103,9 @@ try {
   await pickSomething(p2);
   check("results: screen shows the results", await until(() => tv.locator("[data-screen-results]").isVisible()));
   await shot(tv, "4-results");
-  check("results: the truth is marked", (await tv.locator("[data-truth]").count()) === 1);
+  // The lies come out one at a time first; the truth is last.
+  check("results: the truth comes out", await until(async () => (await tv.locator("[data-truth]").count()) === 1, 30000));
+  check("results: scores follow", await until(() => tv.locator("[data-screen-results][data-finished]").isVisible()));
   check("results: the player's screen follows too", await until(() => p1Screen.locator("[data-screen-results]").isVisible()));
 
   // ── Where the seatless host is sent ──────────────────────────────────────
@@ -123,7 +125,7 @@ try {
     await pickSomething(p2);
     await p1.locator("text=/Next question|See final scores/").first().waitFor({ timeout: 15000 });
   }
-  check("end: screen shows the final scores", await until(async () => (await screenText(tv)).includes("won with")));
+  check("end: screen shows the final scores", await until(() => tv.locator("[data-screen-winner]").isVisible(), 20000));
   await shot(tv, "5-end");
   check("end: screen stays on /screen", tv.url().endsWith(`/screen/${code}`));
   check("end: host gets 'Pick the next game'", await tv.getByRole("link", { name: "Pick the next game" }).isVisible());

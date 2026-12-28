@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Crown, Play, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSession } from "@/hooks/useSession";
+import { playerColor } from "@/lib/game-sdk/client";
 import { QrCode } from "./QrCode";
 
 interface ScreenLobbyProps {
@@ -16,7 +17,7 @@ interface ScreenLobbyProps {
   isHost: boolean;
   minPlayers: number;
   maxPlayers: number;
-  initialPlayers: Array<{ playerId: string; username: string }>;
+  initialPlayers: Array<{ playerId: string; username: string; seat?: number }>;
 }
 
 const noSubscription = () => () => {};
@@ -99,7 +100,7 @@ export function ScreenLobby({
   return (
     <div className="flex-1 flex flex-col items-center justify-center gap-10 px-8 py-10">
       <div className="text-center space-y-2">
-        <h1 className="text-5xl font-bold">{gameDisplayName}</h1>
+        <h1 className="text-7xl font-black">{gameDisplayName}</h1>
         {subtitle && <p className="text-xl text-muted-foreground">{subtitle}</p>}
       </div>
 
@@ -110,11 +111,11 @@ export function ScreenLobby({
             {joinUrl ? joinUrl.replace(/^https?:\/\//, "") : " "}
           </p>
           <p className="text-xl text-muted-foreground">or enter the code</p>
-          <p className="text-7xl font-mono font-bold tracking-[0.2em]" data-share-code>
+          <p className="text-8xl font-mono font-black tracking-[0.2em] text-primary" data-share-code>
             {shareCode}
           </p>
         </div>
-        {joinUrl && <QrCode text={joinUrl} className="h-56 w-56 rounded-xl" />}
+        {joinUrl && <QrCode text={joinUrl} className="h-72 w-72 rounded-2xl" />}
       </div>
 
       <div className="w-full max-w-3xl space-y-4">
@@ -124,12 +125,12 @@ export function ScreenLobby({
         </p>
         <div className="flex flex-wrap justify-center gap-3" data-screen-roster>
           {players.map((p) => (
-            <div key={p.playerId} className="flex items-center gap-2 rounded-full border bg-card px-5 py-2 text-2xl font-medium">
-              {p.playerId === hostId && <Crown className="h-5 w-5 text-primary" />}
+            <div key={p.playerId} className="flex animate-in zoom-in-50 items-center gap-2 rounded-full px-6 py-2 text-3xl font-bold text-[#10222e]" style={{ background: playerColor(players, p.playerId) }}>
+              {p.playerId === hostId && <Crown className="h-6 w-6" />}
               {p.username}
               {isHost && (
                 <button
-                  className="ml-1 rounded-full p-1 text-muted-foreground hover:bg-muted"
+                  className="ml-1 rounded-full p-1 hover:bg-black/10"
                   aria-label={`Remove ${p.username}`}
                   disabled={removing !== null}
                   onClick={() => remove(p.playerId, p.username)}
