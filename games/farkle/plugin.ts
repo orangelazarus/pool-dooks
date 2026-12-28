@@ -1,16 +1,26 @@
 import type { z } from "zod";
 import { Dices } from "lucide-react";
 import { defineGame, GameError, type SessionContext } from "@/lib/game-sdk";
-import { CreateSchema, KeepSchema, type FarkleContent, type FarkleState, type FarkleStatePayload } from "./schema";
+import {
+  CreateSchema,
+  KeepSchema,
+  SelectSchema,
+  type FarkleContent,
+  type FarkleState,
+  type FarkleStatePayload,
+  type KeptGroup,
+  type SelectingPayload,
+} from "./schema";
 import { scoreSelection, hasAnyScoringSubset, RULESETS } from "./scoring";
 import { FarkleBoard } from "./components/FarkleBoard";
 import { FarkleReveal } from "./components/FarkleReveal";
 import { FarkleScreen } from "./components/FarkleScreen";
+import { FarkleScreenReveal } from "./components/FarkleScreenReveal";
 import BrowsePage from "./pages/BrowsePage";
 
 type Ctx = SessionContext<FarkleContent, FarkleState>;
 
-const FRESH_TURN = { diceRolled: null, diceRemaining: 6, turnScore: 0, rollsThisTurn: 0 };
+const FRESH_TURN = { diceRolled: null, diceRemaining: 6, turnScore: 0, rollsThisTurn: 0, kept: [] };
 
 /** The live turn, for the player whose turn it is. Core has already checked they're a player of a game in progress. */
 async function loadTurn(ctx: Ctx) {
@@ -63,6 +73,7 @@ export const plugin = defineGame<FarkleContent, FarkleState>({
       initialTurnScore: turn?.turnScore ?? 0,
       initialRollsThisTurn: turn?.rollsThisTurn ?? 0,
       initialScores: turn?.scores ?? {},
+      initialKept: turn?.kept ?? [],
     };
   },
 
@@ -89,6 +100,8 @@ export const plugin = defineGame<FarkleContent, FarkleState>({
       farkled: false,
       banked: false,
       hotDice: false,
+      kept: [],
+      event: { kind: "left", playerId },
     };
     await ctx.broadcast("state", payload);
   },
@@ -153,9 +166,11 @@ export const plugin = defineGame<FarkleContent, FarkleState>({
             farkled: true,
             banked: false,
             hotDice: false,
+            kept: [],
+            event: { kind: "bust", playerId: ctx.viewer!.id, dice: rolled, lost: turn.turnScore },
           };
           await ctx.broadcast("state", payload);
-          // The roller alone gets the dice that busted them.
+          // `dice` is a live roll, so for everyone else the busted ones are only in the event.
           return { ...payload, dice: rolled };
         }
 
@@ -171,9 +186,29 @@ export const plugin = defineGame<FarkleContent, FarkleState>({
           farkled: false,
           banked: false,
           hotDice: false,
+          kept: turn.kept ?? [],
+          event: { kind: "roll", playerId: ctx.viewer!.id },
         };
         await ctx.broadcast("state", payload);
         return payload;
+      },
+    },
+
+    /** Shows everyone which dice the player is considering. Changes nothing. */
+    select: {
+      access: "player",
+      input: SelectSchema,
+      handler: async (ctx, { roll, diceIndices }: z.infer<typeof SelectSchema>) => {
+        const { turn } = await loadTurn(ctx);
+        // Late: they have already set dice aside, or rolled again.
+        if (!turn.diceRolled || turn.rollsThisTurn !== roll) return { ok: true };
+        const payload: SelectingPayload = {
+          playerId: ctx.viewer!.id,
+          roll,
+          diceIndices: [...new Set(diceIndices)].filter((i) => i < turn.diceRolled!.length),
+        };
+        await ctx.broadcast("selecting", payload);
+        return { ok: true };
       },
     },
 
@@ -197,8 +232,14 @@ export const plugin = defineGame<FarkleContent, FarkleState>({
         const hotDice = left === 0;
         const diceRemaining = hotDice ? 6 : left;
         const turnScore = turn.turnScore + result.points;
+        const group: KeptGroup = {
+          dice: selected.sort((a, b) => a - b),
+          points: result.points,
+          label: result.groups.map((g) => g.label).join(" + "),
+        };
+        const kept = [...(turn.kept ?? []), group];
 
-        await ctx.state.update({ ...turn, diceRolled: null, diceRemaining, turnScore }, { expectedVersion: version });
+        await ctx.state.update({ ...turn, diceRolled: null, diceRemaining, turnScore, kept }, { expectedVersion: version });
         const payload: FarkleStatePayload = {
           currentPlayerId: ctx.viewer!.id,
           dice: null,
@@ -209,6 +250,8 @@ export const plugin = defineGame<FarkleContent, FarkleState>({
           farkled: false,
           banked: false,
           hotDice,
+          kept,
+          event: { kind: "keep", playerId: ctx.viewer!.id, group },
         };
         await ctx.broadcast("state", payload);
         return { ...payload, points: result.points };
@@ -254,6 +297,8 @@ export const plugin = defineGame<FarkleContent, FarkleState>({
           banked: true,
           hotDice: false,
           bankedAmount,
+          kept: [],
+          event: { kind: "bank", playerId: me, amount: bankedAmount, total: totalScore },
         };
         await ctx.broadcast("state", payload);
         return { banked: bankedAmount, totalScore, won: false, scores, currentPlayerId: nextId };
@@ -282,5 +327,6 @@ export const plugin = defineGame<FarkleContent, FarkleState>({
   PlayComponent: FarkleBoard,
   RevealComponent: FarkleReveal,
   ScreenComponent: FarkleScreen,
+  ScreenRevealComponent: FarkleScreenReveal,
   BrowsePage,
 });

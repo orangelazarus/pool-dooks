@@ -1,5 +1,5 @@
 "use client";
-import { useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { gameAction, useGameSession, useGameState } from "@/lib/game-sdk/client";
@@ -9,7 +9,10 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { toast } from "sonner";
 import { Dice1, Dice2, Dice3, Dice4, Dice5, Dice6 } from "lucide-react";
 import { scoreSelection, RULESETS, type Ruleset } from "../scoring";
-import type { FarkleStatePayload } from "../schema";
+import type { FarkleStatePayload, SelectingPayload } from "../schema";
+
+/** Taps close together go out as one message. */
+const SELECT_DELAY_MS = 150;
 
 const DICE_ICONS = [Dice1, Dice2, Dice3, Dice4, Dice5, Dice6];
 
@@ -86,6 +89,12 @@ export function FarkleBoard({
   useGameSession(shareCode, {
     onSessionEvent: handleEvent,
     onEvent: (name, data) => {
+      if (name === "selecting") {
+        // Someone else choosing; our own taps are already on this screen.
+        const { playerId, roll, diceIndices } = data as SelectingPayload;
+        if (playerId !== currentUserId && roll === turn.rollsThisTurn) setSelected(new Set(diceIndices));
+        return;
+      }
       if (name !== "state") return;
       // Another client's action — reflect it live for every open browser,
       // not just the player taking the turn.
@@ -107,6 +116,25 @@ export function FarkleBoard({
   });
 
   const isMyTurn = turn.currentPlayerId === currentUserId;
+
+  // Let everyone watching see the choice being made. Only a courtesy, so a
+  // message that doesn't get through is ignored.
+  const picked = isMyTurn && turn.dice ? [...selected].sort().join(",") : null;
+  const shared = useRef("");
+  const roll = turn.rollsThisTurn;
+  useEffect(() => {
+    if (picked === null) {
+      shared.current = "";
+      return;
+    }
+    if (picked === shared.current) return;
+    const timer = setTimeout(() => {
+      shared.current = picked;
+      const diceIndices = picked ? picked.split(",").map(Number) : [];
+      gameAction("farkle", shareCode, "select", { roll, diceIndices }).catch(() => {});
+    }, SELECT_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [picked, roll, shareCode]);
   const currentPlayer = players.find((p) => p.playerId === turn.currentPlayerId);
   const meta = RULESETS[ruleset];
   const hasBankedBefore = (turn.scores[currentUserId] ?? 0) > 0;
@@ -151,6 +179,7 @@ export function FarkleBoard({
       dice: data.farkled ? null : data.dice,
       diceRemaining: data.diceRemaining,
       turnScore: data.turnScore,
+      rollsThisTurn: data.rollsThisTurn,
       scores: data.scores,
     }));
     if (data.farkled) {
