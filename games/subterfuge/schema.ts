@@ -2,6 +2,10 @@
 // to browsers. Validated here, in code — Subterfuge owns no database tables.
 import { z } from "zod";
 
+/** For finding the truth, and for each player a lie fools. */
+export const TRUTH_POINTS = 1000;
+export const FOOL_POINTS = 500;
+
 export const ROUND_OPTIONS = [5, 8, 10] as const;
 
 /** Content row: the settings the host picked at creation time. */

@@ -26,6 +26,7 @@ import {
 import { SubterfugeBoard } from "./components/SubterfugeBoard";
 import { SubterfugeReveal } from "./components/SubterfugeReveal";
 import { SubterfugeScreen } from "./components/SubterfugeScreen";
+import { SubterfugeScreenReveal } from "./components/SubterfugeScreenReveal";
 import BrowsePage from "./pages/BrowsePage";
 
 type Ctx = SessionContext<SubterfugeContent, SubterfugeState>;
@@ -248,5 +249,6 @@ export const plugin = defineGame<SubterfugeContent, SubterfugeState>({
   PlayComponent: SubterfugeBoard,
   RevealComponent: SubterfugeReveal,
   ScreenComponent: SubterfugeScreen,
+  ScreenRevealComponent: SubterfugeScreenReveal,
   BrowsePage,
 });
