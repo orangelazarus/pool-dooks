@@ -8,7 +8,7 @@
 //   TRACE=D node scripts/e2e/gameplay.mjs         # also log player D's realtime frames
 //
 // Never prints question prompts or answers.
-import { BASE, checker, closeDb, guestName, host, join, launch, playerCount, screenshotAll, tag, until } from "./lib.mjs";
+import { BASE, checker, closeDb, guestName, host, join, launch, playerCount, screenshotAll, sleep, tag, until } from "./lib.mjs";
 
 const { check, fail, done } = checker();
 const browser = await launch();
@@ -49,6 +49,10 @@ try {
   await d.getByRole("button", { name: "Leave game" }).click();
   check("lobby: leaver is sent home", await until(async () => d.url().endsWith("/home")));
   check("lobby: others see 3 after leave", await until(async () => (await playerCount(a)) === 3 && (await playerCount(b)) === 3));
+  // D left while their page may still have been refreshing itself, which once
+  // took their seat back a second later. Give that time to happen.
+  await sleep(3000);
+  check("lobby: leaver stays out", (await playerCount(a)) === 3 && (await playerCount(b)) === 3);
 
   await d.goto(`${BASE}/sessions/${code}`);
   check("lobby: leaver can rejoin via invite", await until(async () => (await playerCount(d)) === 4 && (await playerCount(a)) === 4));
