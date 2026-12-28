@@ -235,4 +235,30 @@ describe("live, on a timer", () => {
     expect(t.state()!.round).toBe(0);
     expect(t.state()!.books.every((b) => b.entries.length === 0)).toBe(true);
   });
+
+  it("runs from a big screen whose host has no seat, and the screen shows nobody's pages", async () => {
+    const t = createTestSession(plugin, {
+      players: ["ann", "bob", "cat"],
+      content: { steps: "full" },
+      timerSeconds: 60,
+      screenHost: "tv",
+    });
+    await t.start();
+    expect(seating(t).sort()).toEqual(["ann", "bob", "cat"]);
+    await expect(t.as("tv").act("submit", { bookId: "x", step: 0, text: "hello there" })).rejects.toMatchObject({ status: 403 });
+
+    await play(t, "ann");
+    // Opened by ann, the screen still doesn't carry her task or her words.
+    const screen = await t.screen("ann").view<EpycView>();
+    expect(screen.task).toBeNull();
+    expect(JSON.stringify(screen)).not.toContain("ann at step");
+    // Handed in this turn: nothing more ready for ann until the turn changes.
+    expect(screen.progress.find((p) => p.playerId === "ann")).toMatchObject({ done: 1, ready: 0 });
+    expect(screen.progress.find((p) => p.playerId === "bob")).toMatchObject({ done: 0, ready: 1 });
+
+    // The seatless host may skip someone who has gone quiet.
+    await t.as("tv").act("skip", { playerId: "bob" });
+    expect(((await t.screen().playProps()).initialView as EpycView).task).toBeNull();
+  });
 });
+
