@@ -5,6 +5,7 @@ import { CreateSchema, KeepSchema, type FarkleContent, type FarkleState, type Fa
 import { scoreSelection, hasAnyScoringSubset, RULESETS } from "./scoring";
 import { FarkleBoard } from "./components/FarkleBoard";
 import { FarkleReveal } from "./components/FarkleReveal";
+import { FarkleScreen } from "./components/FarkleScreen";
 import BrowsePage from "./pages/BrowsePage";
 
 type Ctx = SessionContext<FarkleContent, FarkleState>;
@@ -280,5 +281,6 @@ export const plugin = defineGame<FarkleContent, FarkleState>({
 
   PlayComponent: FarkleBoard,
   RevealComponent: FarkleReveal,
+  ScreenComponent: FarkleScreen,
   BrowsePage,
 });

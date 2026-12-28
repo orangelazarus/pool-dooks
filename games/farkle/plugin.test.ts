@@ -15,3 +15,16 @@ it("passes the dice on when the player whose turn it is leaves", async () => {
   await t.leave("p3");
   expect(t.status()).toBe("completed");
 });
+
+it("runs from a big screen whose host has no seat", async () => {
+  const t = createTestSession(plugin, { players: 2, content: { targetScore: 10000, ruleset: "original" }, screenHost: "tv" });
+  await t.start();
+  expect(t.currentPlayerId()).toBe("p1");
+  await expect(t.as("tv").act("roll")).rejects.toMatchObject({ status: 403 });
+
+  await t.as("p1").act("roll");
+  const props = await t.screen().playProps();
+  // A bust passes the dice on, so compare with wherever the roll left the game.
+  expect(props).toMatchObject({ initialCurrentPlayerId: t.currentPlayerId(), initialDice: t.state()!.diceRolled });
+  expect(t.state()!.scores).not.toHaveProperty("tv");
+});
