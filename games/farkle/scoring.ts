@@ -206,3 +206,14 @@ export function hasAnyScoringSubset(dice: number[], ruleset: Ruleset): boolean {
   }
   return false;
 }
+
+/** The chance that rolling `count` dice scores nothing, and so ends the turn. */
+export function bustChance(count: number, ruleset: Ruleset): number {
+  const total = 6 ** count;
+  let busts = 0;
+  for (let n = 0; n < total; n++) {
+    const dice = Array.from({ length: count }, (_, i) => (Math.floor(n / 6 ** i) % 6) + 1);
+    if (!hasAnyScoringSubset(dice, ruleset)) busts++;
+  }
+  return busts / total;
+}
