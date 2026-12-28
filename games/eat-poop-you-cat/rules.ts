@@ -126,6 +126,7 @@ function waitingOn(state: EpycState, me: string): string | null {
 export function viewFor(state: EpycState, playerIds: string[], viewerId: string | null): EpycView {
   const progress = playerIds.map((playerId) => ({
     playerId,
+    doing: tasksFor(state, playerId).map(taskKind)[0] ?? null,
     done: state.books.reduce((n, b) => n + b.entries.filter((e) => e.by === playerId).length, 0),
     total: state.books.reduce((n, b) => n + b.holders.filter((id) => id === playerId).length, 0),
     ready: tasksFor(state, playerId).length,
@@ -142,6 +143,14 @@ export function viewFor(state: EpycState, playerIds: string[], viewerId: string 
     myDone: mine?.done ?? 0,
     myTotal: mine?.total ?? 0,
     progress,
+    books: state.books.map((b) => ({
+      id: b.id,
+      ownerId: b.ownerId,
+      pages: b.entries.map((e) => e.kind),
+      total: b.holders.length,
+      holderId: isDone(b) ? null : b.holders[b.entries.length],
+      next: isDone(b) ? null : taskKind(b),
+    })),
   };
 }
 

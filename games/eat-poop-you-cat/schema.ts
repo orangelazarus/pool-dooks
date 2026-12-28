@@ -65,7 +65,10 @@ export interface EpycView {
   waitingOn: string | null;
   myDone: number;
   myTotal: number;
-  progress: Array<{ playerId: string; done: number; total: number; ready: number }>;
+  /** `doing` is the kind of turn they're on now, never what it says. */
+  progress: Array<{ playerId: string; done: number; total: number; ready: number; doing: TaskKind | null }>;
+  /** How far each book has got: the kinds of its pages, and who has it. Never what's on them. */
+  books: Array<{ id: string; ownerId: string; pages: Entry["kind"][]; total: number; holderId: string | null; next: TaskKind | null }>;
 }
 
 export const CreateSchema = z.object({
