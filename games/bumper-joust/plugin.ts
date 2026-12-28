@@ -5,6 +5,7 @@ import {
   ARENAS,
   CPU_DRIVERS,
   CreateSchema,
+  GOALS,
   OBSTACLES,
   ResultSchema,
   SignalSchema,
@@ -26,7 +27,8 @@ function drivers(ctx: Ctx) {
   return people.length > 1 ? people : [...people, ...Object.entries(CPU_DRIVERS).map(([id, name]) => ({ id, name }))];
 }
 
-const describe = (c: JoustContent) => `${ARENAS[c.arena]} arena · obstacles: ${OBSTACLES[c.obstacles].toLowerCase()}`;
+const describe = (c: JoustContent) =>
+  `${c.goal ? `${GOALS[c.goal]} · ` : ""}${ARENAS[c.arena]} arena · obstacles: ${OBSTACLES[c.obstacles].toLowerCase()}`;
 
 function viewFor(state: JoustState | undefined, viewerId: string | undefined): JoustView {
   const mine = Object.values(state?.introductions ?? {}).filter((i) => i.to === viewerId);

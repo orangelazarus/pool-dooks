@@ -50,6 +50,7 @@ export function JoustBoard({ shareCode, currentUserId, hostId, players, settings
       players: players.map((p) => ({ id: p.playerId, name: p.username })),
       arena: settings.arena,
       clutter: settings.obstacles,
+      goal: settings.goal ?? 0,
     });
     deliver();
   }, [send, deliver, currentUserId, hostId, players, settings]);
