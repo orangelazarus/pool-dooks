@@ -30,6 +30,7 @@ import {
 import { EpycBoard } from "./components/EpycBoard";
 import { EpycReveal } from "./components/EpycReveal";
 import { EpycScreen } from "./components/EpycScreen";
+import { EpycScreenReveal } from "./components/EpycScreenReveal";
 import BrowsePage from "./pages/BrowsePage";
 
 type Ctx = SessionContext<EpycContent, EpycState>;
@@ -218,5 +219,6 @@ export const plugin = defineGame<EpycContent, EpycState>({
   PlayComponent: EpycBoard,
   RevealComponent: EpycReveal,
   ScreenComponent: EpycScreen,
+  ScreenRevealComponent: EpycScreenReveal,
   BrowsePage,
 });

@@ -253,8 +253,9 @@ describe("live, on a timer", () => {
     expect(screen.task).toBeNull();
     expect(JSON.stringify(screen)).not.toContain("ann at step");
     // Handed in this turn: nothing more ready for ann until the turn changes.
-    expect(screen.progress.find((p) => p.playerId === "ann")).toMatchObject({ done: 1, ready: 0 });
-    expect(screen.progress.find((p) => p.playerId === "bob")).toMatchObject({ done: 0, ready: 1 });
+    expect(screen.progress.find((p) => p.playerId === "ann")).toMatchObject({ done: 1, ready: 0, doing: null });
+    expect(screen.progress.find((p) => p.playerId === "bob")).toMatchObject({ done: 0, ready: 1, doing: "start" });
+    expect(screen.books.map((b) => b.pages.length).sort()).toEqual([0, 0, 1]);
 
     // The seatless host may skip someone who has gone quiet.
     await t.as("tv").act("skip", { playerId: "bob" });
