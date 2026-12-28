@@ -29,6 +29,7 @@ import {
 } from "./rules";
 import { AcroBoard } from "./components/AcroBoard";
 import { AcroReveal } from "./components/AcroReveal";
+import { AcroScreen } from "./components/AcroScreen";
 import BrowsePage from "./pages/BrowsePage";
 
 type Ctx = SessionContext<AcroContent, AcroState>;
@@ -303,5 +304,6 @@ export const plugin = defineGame<AcroContent, AcroState>({
 
   PlayComponent: AcroBoard,
   RevealComponent: AcroReveal,
+  ScreenComponent: AcroScreen,
   BrowsePage,
 });
