@@ -19,6 +19,7 @@ import { parsePlainText, parseJsonImport, buildFromBodyText } from "./editor/des
 import { EXTRA_WEIRD_SYSTEM_PROMPT, NORMAL_SYSTEM_PROMPT, buildUserPrompt } from "./ai/prompts";
 import { GameBoard } from "./components/GameBoard";
 import { RevealDisplay } from "./components/RevealDisplay";
+import { PoolDooksScreen } from "./components/PoolDooksScreen";
 import BrowsePage from "./pages/BrowsePage";
 import CreatePage from "./pages/CreatePage";
 import LibraryPage from "./pages/LibraryPage";
@@ -318,6 +319,7 @@ export const plugin = defineGame<PoolDookContent, never>({
 
   PlayComponent: GameBoard,
   RevealComponent: RevealDisplay,
+  ScreenComponent: PoolDooksScreen,
   BrowsePage,
   CreatePage,
   LibraryPage,
