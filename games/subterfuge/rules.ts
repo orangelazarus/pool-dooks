@@ -2,10 +2,8 @@
 // imports the question bank.
 import { shuffle } from "@/lib/game-sdk";
 import { QUESTIONS, type Question } from "./questions";
-import type { Choice, RoundRecord, SubterfugeState, SubterfugeView } from "./schema";
+import { FOOL_POINTS, TRUTH_POINTS, type Choice, type RoundRecord, type SubterfugeState, type SubterfugeView } from "./schema";
 
-const TRUTH_POINTS = 1000;
-const FOOL_POINTS = 500;
 const FINAL_MULTIPLIER = 2;
 // With few players the bank's suggestions pad the list out to this many choices.
 const MIN_CHOICES = 4;
