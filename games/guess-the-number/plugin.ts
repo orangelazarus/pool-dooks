@@ -5,6 +5,7 @@ import { CreateSchema, type NumberGameContent } from "./schema";
 import { NumberGameBoard } from "./components/NumberGameBoard";
 import { NumberGameReveal } from "./components/NumberGameReveal";
 import { NumberGameScreen } from "./components/NumberGameScreen";
+import { NumberGameScreenReveal } from "./components/NumberGameScreenReveal";
 import BrowsePage from "./pages/BrowsePage";
 
 // Runs on the shared turn engine: one "guess_<playerId>" token per player, and
@@ -98,5 +99,6 @@ export const plugin = defineGame<NumberGameContent>({
   PlayComponent: NumberGameBoard,
   RevealComponent: NumberGameReveal,
   ScreenComponent: NumberGameScreen,
+  ScreenRevealComponent: NumberGameScreenReveal,
   BrowsePage,
 });

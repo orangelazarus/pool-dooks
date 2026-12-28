@@ -1,93 +1,98 @@
 "use client";
-import { Check } from "lucide-react";
-import { useGameSession, useGameState } from "@/lib/game-sdk/client";
-import { Progress } from "@/components/ui/progress";
+import { useState } from "react";
+import { motion } from "framer-motion";
+import { Lock } from "lucide-react";
+import { PlayerRail, PlayerTag, Stage, useGameSession, type SeatState, type StagePlayer } from "@/lib/game-sdk/client";
 
 interface NumberGameScreenProps {
   // Passed to every ScreenComponent by core:
   shareCode: string;
-  players: Array<{ playerId: string; username: string }>;
+  players: StagePlayer[];
   // From buildPlayProps (the secret number isn't in it, and guesses never are):
   title: string;
   min: number;
   max: number;
   tokenOrder: string[];
-  initialCurrentTokenId: string;
   initialCurrentPlayerId: string;
   initialTokenIndex: number;
 }
 
-/** Guess the Number on a shared big screen: the range, whose turn, and who has guessed, never what. */
-export function NumberGameScreen({
-  shareCode,
-  players,
-  title,
-  min,
-  max,
-  tokenOrder,
-  initialCurrentTokenId,
-  initialCurrentPlayerId,
-  initialTokenIndex,
-}: NumberGameScreenProps) {
-  const { state, handleEvent } = useGameState(players, {
-    tokenOrder,
-    currentTokenId: initialCurrentTokenId,
-    currentPlayerId: initialCurrentPlayerId,
-    tokenIndex: initialTokenIndex,
+/** Guess the Number on a shared big screen: the range, whose turn, and who has locked a guess in, never what. */
+export function NumberGameScreen({ shareCode, players, title, min, max, tokenOrder, initialCurrentPlayerId, initialTokenIndex }: NumberGameScreenProps) {
+  const [turn, setTurn] = useState({ playerId: initialCurrentPlayerId, index: initialTokenIndex });
+  // On the screen, the SDK hook refreshes the page when the game ends; it then shows the number.
+  useGameSession(shareCode, {
+    onSessionEvent: (event) => {
+      if (event.type === "turn:changed") setTurn({ playerId: event.payload.currentPlayerId, index: event.payload.tokenIndex });
+    },
   });
-  // On the screen, the SDK hook keeps the screen here when the game ends; it shows the reveal.
-  useGameSession(shareCode, { onSessionEvent: handleEvent });
 
   // Turns go in token order, so everyone before the current turn has guessed.
   const guessed = (playerId: string) => {
     const at = tokenOrder.indexOf(`guess_${playerId}`);
-    return at !== -1 && at < state.tokenIndex;
+    return at !== -1 && at < turn.index;
   };
-  const guessedCount = Math.min(state.tokenIndex, tokenOrder.length);
-  const current = state.players.find((p) => p.playerId === state.currentPlayerId)?.username ?? "Someone";
-  const done = guessedCount >= tokenOrder.length;
+  const count = Math.min(turn.index, tokenOrder.length);
+  const done = count >= tokenOrder.length;
+  const states: Record<string, SeatState> = Object.fromEntries(
+    players.map((p) => [p.playerId, guessed(p.playerId) ? "done" : p.playerId === turn.playerId && !done ? "active" : "waiting"])
+  );
 
   return (
-    <div className="flex-1 flex flex-col gap-10 p-8 lg:p-12">
-      <header className="flex items-center justify-between gap-4 text-xl text-muted-foreground">
-        <span className="font-semibold text-foreground">{title}</span>
-        <span>
-          {guessedCount} of {tokenOrder.length} guessed
+    <Stage
+      title={title}
+      status={`${count} of ${tokenOrder.length} guessed`}
+      headlineKey={turn.index}
+      headline={
+        <span data-screen-turn>
+          {done ? (
+            "Everyone's guessed! Who got closest?"
+          ) : (
+            <>
+              <PlayerTag players={players} id={turn.playerId} />, what&apos;s your guess?
+            </>
+          )}
         </span>
-      </header>
-      <Progress value={(guessedCount / Math.max(1, tokenOrder.length)) * 100} className="h-3" />
-
-      <section className="rounded-2xl border bg-card p-8 lg:p-12 text-center space-y-6" data-screen-range>
-        <p className="text-3xl text-muted-foreground">Guess a number between</p>
-        <p className="font-mono text-7xl lg:text-8xl font-bold text-primary">
-          {min} – {max}
-        </p>
-        <p className="text-3xl font-semibold" data-screen-turn>
-          {done ? "Everyone's guessed! Who got closest?" : `${current}, guess on your phone`}
-        </p>
-      </section>
-
-      <section className="flex flex-wrap justify-center gap-3" data-screen-progress>
-        {state.players.map((p) => {
-          const isDone = guessed(p.playerId);
-          const isCurrent = p.playerId === state.currentPlayerId && !done;
-          return (
-            <span
-              key={p.playerId}
-              className={`flex items-center gap-2 rounded-full border px-5 py-2 text-xl ${
-                isDone
-                  ? "bg-primary/15 border-primary/60 font-semibold"
-                  : isCurrent
-                    ? "ring-2 ring-primary font-semibold"
-                    : "text-muted-foreground"
-              }`}
-            >
-              {isDone && <Check className="h-5 w-5 text-primary" />}
-              {p.username}
-            </span>
-          );
-        })}
-      </section>
-    </div>
+      }
+      detail="There's one secret number. Whoever gets closest wins. Guesses stay hidden until everyone is in."
+      footer={
+        <div data-screen-progress>
+          <PlayerRail
+            players={players}
+            states={states}
+            values={Object.fromEntries(
+              players.map((p) => [p.playerId, guessed(p.playerId) ? "locked in" : p.playerId === turn.playerId && !done ? "thinking…" : "up soon"])
+            )}
+          />
+        </div>
+      }
+    >
+      <div className="flex w-full max-w-[84rem] items-center gap-8" data-screen-range>
+        <span className="font-mono text-8xl font-black">{min}</span>
+        <span className="relative h-5 flex-1 rounded-full bg-muted">
+          <motion.span
+            initial={{ left: "2%" }}
+            animate={{ left: ["2%", "92%", "2%"] }}
+            transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
+            className="absolute -top-9 grid size-24 place-items-center rounded-full bg-primary text-6xl font-black text-primary-foreground"
+          >
+            ?
+          </motion.span>
+        </span>
+        <span className="font-mono text-8xl font-black">{max}</span>
+      </div>
+      <div className="mt-8 flex flex-wrap justify-center gap-4">
+        {tokenOrder.map((id, i) => (
+          <motion.span
+            key={`${id}-${i < count}`}
+            initial={{ scale: i < count ? 0.4 : 1 }}
+            animate={{ scale: 1 }}
+            className={`grid size-16 place-items-center rounded-2xl border-4 ${i < count ? "border-primary bg-primary text-primary-foreground" : "border-dashed"}`}
+          >
+            {i < count && <Lock className="size-8" />}
+          </motion.span>
+        ))}
+      </div>
+    </Stage>
   );
 }
