@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { contentAction } from "@/lib/game-sdk/client";
-import { ARENAS, OBSTACLES, WINS_NEEDED } from "../schema";
+import { ARENAS, GOALS, OBSTACLES, WINS_NEEDED } from "../schema";
 
 interface JoustGame {
   id: string;
@@ -41,6 +41,7 @@ export default function BrowsePage() {
   const [games, setGames] = useState<JoustGame[]>([]);
   const [arena, setArena] = useState(0);
   const [obstacles, setObstacles] = useState(1);
+  const [goal, setGoal] = useState(0);
   const [creating, setCreating] = useState(false);
 
   useEffect(() => {
@@ -54,7 +55,7 @@ export default function BrowsePage() {
   const handleCreate = async () => {
     setCreating(true);
     try {
-      play((await contentAction<{ id: string }>("bumper_joust", "create", { arena, obstacles })).id);
+      play((await contentAction<{ id: string }>("bumper_joust", "create", { arena, obstacles, goal })).id);
     } catch {
       toast.error("Failed to create game");
       setCreating(false);
@@ -79,6 +80,14 @@ export default function BrowsePage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          <div className="space-y-1.5">
+            <Choice label="Goal" options={GOALS} value={goal} onChange={setGoal} />
+            <p className="text-xs text-muted-foreground">
+              {goal === 1
+                ? "Be the only working car on the hill in the middle and your time runs: 20 seconds win the round, or 10 with three or more cars. Knocked out? You're back in a few seconds."
+                : "Knock everybody else out of their seat to win the round."}
+            </p>
+          </div>
           <div className="flex gap-4">
             <Choice label="Arena" options={ARENAS} value={arena} onChange={setArena} />
             <Choice label="Obstacles" options={OBSTACLES} value={obstacles} onChange={setObstacles} />

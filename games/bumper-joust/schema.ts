@@ -7,6 +7,8 @@ import { z } from "zod";
 /** In the order the game itself numbers them. */
 export const ARENAS = ["Classic", "Grand", "Colossal", "Tiltyard"] as const;
 export const OBSTACLES = ["None", "A few", "Lots"] as const;
+/** What wins a round. */
+export const GOALS = ["Last one seated", "King of the hill"] as const;
 export const WINS_NEEDED = 3;
 /** Who fills the other cars when somebody plays alone. The game reports their wins under these ids. */
 export const CPU_DRIVERS: Record<string, string> = { cpu1: "Lady Crash", cpu2: "Baron Bump", cpu3: "Dame Dodgem" };
@@ -15,11 +17,14 @@ export const CPU_DRIVERS: Record<string, string> = { cpu1: "Lady Crash", cpu2: "
 export interface JoustContent {
   arena: number;
   obstacles: number;
+  /** Missing from games made before there was a choice: 0. */
+  goal?: number;
 }
 
 export const CreateSchema = z.object({
   arena: z.number().int().min(0).max(ARENAS.length - 1),
   obstacles: z.number().int().min(0).max(OBSTACLES.length - 1),
+  goal: z.number().int().min(0).max(GOALS.length - 1).default(0),
 });
 
 /** A WebRTC offer or answer with its network candidates. Holds IP addresses. */

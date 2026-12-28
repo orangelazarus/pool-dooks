@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createTestSession } from "@/lib/game-sdk/testing";
 import { plugin } from "./plugin";
-import type { JoustDesktopView, JoustView } from "./schema";
+import { CreateSchema, type JoustDesktopView, type JoustView } from "./schema";
 
 const intro = (id: string) => ({ v: 1, id: id.repeat(16), sdp: "v=0 203.0.113.7", ice: [["0", 0, "candidate:1 203.0.113.7"]] });
 
@@ -78,6 +78,24 @@ describe("Bumper Joust", () => {
     await t.as("ann").act("signal", { to: "bob", data: intro("a") });
     expect(await ask("bob")).toMatchObject({ status: "in_progress", inbox: [{ from: "ann" }] });
     expect(JSON.stringify(await ask(null))).not.toContain("203.0.113.7");
+  });
+
+  it("passes the goal on, and treats games from before it existed as the usual kind", async () => {
+    const start = async (content: { arena: number; obstacles: number; goal?: number }) => {
+      const t = createTestSession(plugin, { players: ["ann", "bob"], content, isPublic: true });
+      await t.start();
+      return t;
+    };
+    const hill = await start({ arena: 0, obstacles: 0, goal: 1 });
+    expect((await hill.as("bob").act<JoustDesktopView>("desktop")).settings.goal).toBe(1);
+    expect((await hill.as("ann").playProps()).settings).toMatchObject({ goal: 1 });
+    await hill.as("ann").act("result", { scores: { ann: 3, bob: 1 } });
+    expect((await hill.result()).settings).toBe("King of the hill · Classic arena · obstacles: none");
+    const old = await start({ arena: 0, obstacles: 0 });
+    await old.as("ann").act("result", { scores: { ann: 3, bob: 1 } });
+    expect((await old.result()).settings).toBe("Classic arena · obstacles: none");
+    expect(CreateSchema.parse({ arena: 0, obstacles: 0 }).goal).toBe(0);
+    expect(CreateSchema.safeParse({ arena: 0, obstacles: 0, goal: 2 }).success).toBe(false);
   });
 
   it("can be played alone, against the computer", async () => {
